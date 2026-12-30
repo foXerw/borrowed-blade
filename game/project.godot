@@ -1,0 +1,61 @@
+; Godot Engine 4.5.1
+config_version=5
+
+[application]
+
+config/name="Borrowed Blade"
+run/max_fps=60
+run/main_scene="res://levels/cinderwood.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.027,0.055,0.102,1)
+
+[display]
+
+window/size/viewport_width=320
+window/size/viewport_height=180
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+window/stretch/scale_mode="integer"
+window/vsync/vsync_mode=0
+
+[input]
+
+move_left={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319), Object(InputEventJoypadButton,"device":-1,"button_index":13), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)]
+}
+move_right={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321), Object(InputEventJoypadButton,"device":-1,"button_index":14), Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)]
+}
+jump={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
+}
+restart={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":82), Object(InputEventJoypadButton,"device":-1,"button_index":3)]
+}
+language={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":4194333), Object(InputEventJoypadButton,"device":-1,"button_index":4)]
+}
+debug_panel={
+"deadzone": 0.25,
+"events": [Object(InputEventKey,"physical_keycode":4194334), Object(InputEventJoypadButton,"device":-1,"button_index":6)]
+}
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+2d/snap/snap_2d_transforms_to_pixel=true
+environment/defaults/default_clear_color=Color(0.027,0.055,0.102,1)

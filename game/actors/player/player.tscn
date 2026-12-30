@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://actors/player/default_movement.tres" id="2_tune"]
+[ext_resource type="Script" path="res://actors/player/hero_sprite.gd" id="3_sprite"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+size = Vector2(10, 20)
+
+[node name="Player" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 2.0
+script = ExtResource("1_player")
+tuning = ExtResource("2_tune")
+
+[node name="Body" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("Body")
+
+[node name="Hero" type="Node2D" parent="."]
+script = ExtResource("3_sprite")
