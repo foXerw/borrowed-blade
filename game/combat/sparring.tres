@@ -1,7 +1,8 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://combat/strike.gd" id="1_cut"]
 [ext_resource type="Script" path="res://combat/rules.gd" id="2_rules"]
+[ext_resource type="Script" path="res://combat/echo_move.gd" id="3_echo"]
 
 [sub_resource type="Resource" id="Draw"]
 script = ExtResource("1_cut")
@@ -42,8 +43,46 @@ impulse = 222.0
 stagger = 26
 freeze = 5
 
+[sub_resource type="Resource" id="Rush"]
+script = ExtResource("3_echo")
+kind = 0
+tell_ticks = 33
+threat_px = 46
+guard_ticks = 9
+windup = 3
+active = 6
+duration = 23
+damage = 32
+reach = 55
+step_speed = 234.0
+impulse = 268.0
+stagger = 32
+freeze = 6
+
+[sub_resource type="Resource" id="Quake"]
+script = ExtResource("3_echo")
+kind = 1
+tell_ticks = 42
+threat_px = 62
+guard_ticks = 12
+windup = 5
+active = 9
+duration = 28
+damage = 36
+reach = 96
+step_speed = 0.0
+impulse = 242.0
+stagger = 38
+freeze = 7
+
 [resource]
 script = ExtResource("2_rules")
+rush = SubResource("Rush")
+quake = SubResource("Quake")
+perfect_ticks = 5
+capture_freeze = 4
+focus_ticks = 15
+counter_buffer = 16
 cuts = Array[ExtResource("1_cut")]([SubResource("Draw"), SubResource("Lift"), SubResource("Cleave")])
 buffer = 8
 evade_ticks = 16
@@ -54,6 +93,4 @@ max_hp = 100
 hurt_protection = 45
 foe_hp = 80
 foe_damage = 16
-tell = 33
-threat = 46
 recover = 34

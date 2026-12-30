@@ -1,6 +1,18 @@
 extends RefCounted
 ## Text keys shared by HUD, controls and the debug overlay.
 const STRINGS := {
+	"COUNTER": ["反击", "CAST"], "SLOT": ["借招", "BORROW"],
+	"KB_COUNTER": ["L", "L"], "PAD_COUNTER": ["RB", "RB"],
+	"KB_DRILL": ["TAB", "TAB"], "PAD_DRILL": ["LB", "LB"],
+	"TEACH": ["移动开战   金光时按 %s", "MOVE TO START   GOLD FLASH   %s"],
+	"NOW": ["按 %s 闪避", "%s  DODGE"],
+	"RUSH": ["突斩", "RUSH"], "QUAKE": ["震波", "QUAKE"],
+	"ASSIST": ["缓速", "SLOW CUE"], "DRILL": ["换招", "DRILL"],
+	"ALTERNATE": ["交替", "MIX"],
+	"KEPT": ["保留原招", "MOVE KEPT"], "NO_MOVE": ["先借招", "DODGE ON GOLD"],
+	"EARLY": ["闪避过早", "EARLY DODGE"], "PERFECT": ["借招成功  %s 反击", "PERFECT  %s CAST"],
+	"CASTING": ["%s", "%s"], "COUNTER_HIT": ["反击命中", "COUNTER"],
+	"TIMING_M3": ["G %d  P %d  C %d", "G %d  P %d  C %d"],
 	"HERO": ["勇者", "HERO"], "FOE": ["守卫", "WARDEN"],
 	"CUT": ["连斩", "SLASH"], "DASH": ["闪避", "DASH"],
 	"MENU": ["暂停", "MENU"], "RESUME": ["继续", "RESUME"],

@@ -33,6 +33,7 @@ func stage(gap := 26.0) -> void:
 func _run() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless"
 	level = Duel.instantiate()
+	level.assist = false # M2 timings are in full-speed combat ticks.
 	level.get_node("Interface/HUD").persist = false
 	root.add_child(level)
 	hero = level.hero
@@ -40,7 +41,7 @@ func _run() -> void:
 	w = level.foe
 	await tick(6)
 	check(w.state == Warden.Mode.WATCH and f.health == 100, "safe start")
-	check(level.sound.sounds.size() == 7 and level.sound.voices.size() == 8, "audio pool")
+	check(level.sound.sounds.size() >= 7 and level.sound.voices.size() == 8, "audio pool")
 	await snapshot("court")
 	await _cuts()
 	await _evasion()

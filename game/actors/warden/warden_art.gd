@@ -1,5 +1,6 @@
 extends Node2D
 const Blade = preload("res://art/blade.gd")
+const Rune = preload("res://art/resonance.gd")
 const Pixels = preload("res://art/pixels.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const MASK := [
@@ -58,23 +59,39 @@ func _draw() -> void:
 	var attacking := mode == Warden.Mode.LUNGE
 	var broken := mode == Warden.Mode.STUN or mode == Warden.Mode.DEAD
 	var dir := actor.facing
+	var radial := actor.technique.radial()
 	if charging or attacking:
 		var zone := actor.danger()
 		var x := int(zone.position.x - actor.position.x)
 		var w := int(zone.size.x)
-		var k := clampf(float(f) / actor.rules.tell, 0, 1) if charging else 1.0
+		var k := clampf(float(f) / actor.technique.tell_ticks, 0, 1) if charging else 1.0
 		var fill := roundi(w * k)
 		box(x, -2, w, 3, "9c283a")
-		box(x if dir > 0 else x + w - fill, -2, fill, 2, "ff8331")
-		box(x if dir < 0 else x + w - 1, -6, 2, 7, "ffe793")
+		var left := (x if dir > 0 else x + w - fill)
+		if radial:
+			left = x + int((w - fill) * 0.5)
+			box(x, -6, 2, 7, "ffe793")
+		box(left, -2, fill, 2, "ffeb84" if actor.gold() else "ff8331")
+		box(x if dir < 0 and not radial else x + w - 1, -6, 2, 7, "ffe793")
 		for i in range(5, w, 8):
 			box(x + i, -4, 2, 1, "f55640")
 		if charging:
-			var y := -49 - roundi(k * 3)
-			for i in 6:
-				box(-i, y + i, 2 * i + 1, 12 - i * 2, "ff3533" if actor.armored() else "751e38")
-			box(-1, y + 2, 2, 5, "fff3ad")
-			box(-1, y + 8, 2, 2, "fff3ad")
+			var at := Vector2(0, -54)
+			var ink := Rune.SUN if actor.gold() else Color("ff6950")
+			var radius := 10 + roundi((1.0 - k) * 10)
+			draw_arc(at, radius, -PI / 2, TAU * k - PI / 2, 42, ink, 1)
+			Rune.seal(self, at, actor.technique, ink)
+			if actor.gold():
+				draw_arc(at, 11, 0, TAU, 40, Rune.LIGHT, 2)
+				for edge in [-1, 1]:
+					Rune.star(self, at + Vector2(edge * 15, 0), 4, Rune.SUN)
+					box(edge * 23 - 4, -54, 9, 1, "fff2a0")
+				box(x, -3, w, 1, "fff7bc")
+		elif radial:
+			for i in range(3, w, 7):
+				var h := maxi(1, 15 - (i * 11 % 7) - f * 2)
+				box(x + i, -h, 3, h, "fa4f23")
+				box(x + i, -h, 1, h, "ffe391")
 	draw_set_transform(Vector2.ZERO, 0, Vector2(dir, 1))
 	var step := sin(f * 0.34) if mode == Warden.Mode.CHASE else 0.0
 	var y := roundi(absf(step) * 2) if step else roundi(sin(f * 0.09))
@@ -117,9 +134,13 @@ func _draw() -> void:
 	var angle := -0.83
 	if charging:
 		var lift := minf(1.0, (f + 1) / 12.0)
-		angle = lerpf(-0.8, -2.12, lift)
-		pivot += Vector2(-17, -10) * lift
+		angle = lerpf(-0.8, -1.25 if radial else -2.12, lift)
+		pivot += (Vector2(7, -13) if radial else Vector2(-17, -10)) * lift
 		draw_line(Vector2(-7, -12), pivot, Color("5e3b55"), 5)
+	elif attacking and radial:
+		angle = 0.55
+		pivot.y -= 4
+		Blade.ribbon(self, pivot, 22, -1.4 + f * 0.22, angle, Color("ff6532"), 10)
 	elif attacking:
 		angle = lerpf(-0.16, 0.36, minf(1, f / 3.0))
 		Blade.ribbon(self, pivot, 31 - f * 1.55, -2.0 + f * 0.19, angle, Color("ff382b"), 12)
@@ -139,4 +160,6 @@ func _draw() -> void:
 	draw_line(end - d * 5, end + d * 3, Color("ff4727"), 3)
 	if actor.armored():
 		draw_line(end - d * 9 + n * 5, end + d * 8 + n * 5, Color("fffadb"), 4)
+	if actor.gold():
+		Rune.star(self, end + n * 5, 8, Rune.LIGHT)
 	box(int(pivot.x) - 3, int(pivot.y) - 2, 6, 5, "e29b54")

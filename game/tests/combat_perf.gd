@@ -10,6 +10,9 @@ var dashes := 0
 var hits := 0
 var attempt_dodge := true
 var prev_damage := 0
+var borrow := false
+var rushes := 0
+var quakes := 0
 
 
 func _initialize() -> void:
@@ -22,6 +25,7 @@ func _run() -> void:
 		quit(2)
 		return
 	arena = Duel.instantiate()
+	borrow = "--borrow" in OS.get_cmdline_user_args()
 	arena.get_node("Interface/HUD").persist = false
 	root.add_child(arena)
 	await RenderingServer.frame_post_draw
@@ -42,11 +46,17 @@ func _run() -> void:
 	print("%d frames: %.2f fps, median %.2f ms, p95 %.2f ms, max %.2f ms" % [
 		samples.size(), fps, samples[int(samples.size() * 0.50)], samples[int(samples.size() * 0.95)], samples[-1]])
 	print("Dashes: ", dashes, " hits: ", hits, " rounds won: ", arena.wins)
+	if borrow:
+		print("Perfect: ", arena.perfects, " charged: ", arena.captures, " landed: ", arena.counters,
+			" / rush: ", rushes, " quake: ", quakes)
 	armed = false
 	arena.sound.stop()
 	for i in 8:
 		await RenderingServer.frame_post_draw
-	quit(0 if hits >= 12 and dashes >= 2 and arena.wins >= 2 else 1)
+	if borrow:
+		quit(0 if arena.counters >= 6 and rushes and quakes and arena.wins >= 2 else 1)
+	else:
+		quit(0 if hits >= 12 and dashes >= 2 and arena.wins >= 2 else 1)
 
 
 func _physics_process(_dt: float) -> bool:
@@ -63,6 +73,21 @@ func _physics_process(_dt: float) -> bool:
 		attempt_dodge = true
 		return false
 	var dx: float = w.position.x - arena.hero.position.x
+	if borrow:
+		if f.stored:
+			if arena.focus <= 12 and f.counter_queue == 0:
+				if f.stored.radial():
+					quakes += 1
+				else:
+					rushes += 1
+				arena.request_counter()
+		elif w.gold() and f.mode == Knight.Mode.FREE and not f.dash_queue:
+			Input.action_press(&"move_right" if dx > 0 else &"move_left")
+			f.press(&"evade")
+			dashes += 1
+		elif f.mode == Knight.Mode.FREE and absf(dx) > 32:
+			Input.action_press(&"move_right" if dx > 0 else &"move_left")
+		return false
 	if attempt_dodge and w.state == Warden.Mode.TELL and w.frame >= 27:
 		f.press(&"evade")
 		attempt_dodge = false

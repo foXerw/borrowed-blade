@@ -2,6 +2,7 @@ extends Node2D
 ## Hand-pixelled layers use the same anchor at the soles for every frame.
 const Pixels = preload("res://art/pixels.gd")
 const Blade = preload("res://art/blade.gd")
+const EchoArt = preload("res://art/counter.gd")
 const PALETTE := {
 	"#": 0x100f24, "d": 0x263049, "s": 0x526184, "m": 0x89afc5,
 	"l": 0xceebec, "w": 0xfff9dc, "o": 0xff993a, "y": 0xffdc62,
@@ -46,6 +47,7 @@ var _cut := 0
 var _tick := 0
 var _move: Resource
 var _protect := 0
+var imprint: Resource
 
 
 static func dash_echo() -> Texture2D:
@@ -75,6 +77,7 @@ func _stamp(rows: Array) -> Texture2D:
 
 
 func reset_pose() -> void:
+	imprint = null
 	_protect = 0
 	_frames = 0.0
 	_clock = 0.0
@@ -118,6 +121,7 @@ func _boot(x: int, up: int) -> void:
 func _draw() -> void:
 	var running := _mode == "RUN"
 	var air := _mode in ["RISE", "FALL"]
+	var casting := _mode == "CAST"
 	var cutting := _mode == "CUT"
 	var dash := _mode == "DASH"
 	var n := int(_frames)
@@ -129,7 +133,11 @@ func _draw() -> void:
 	elif air:
 		bob = -1
 	var lean := 2 if running else 0
-	if cutting:
+	if casting:
+		var ready: bool = _tick < _move.windup
+		lean = -3 if ready else (2 if _move.radial() else 5)
+		bob = -1 if ready else 3
+	elif cutting:
 		var age: int = _tick - _move.windup
 		lean = -2 if age < 0 else maxi(0, 4 - int(age / 3.0))
 		bob = 2 if _cut != 1 else -1
@@ -144,9 +152,9 @@ func _draw() -> void:
 		bob = 9
 		lean = -4
 	# Pointed scarf, with a warm edge and an independently fluttering end.
-	for i in range(19 if dash else (14 if running or air or cutting else 10)):
+	for i in range(19 if dash or casting else (14 if running or air or cutting else 10)):
 		var wave := sin(_clock * 10 - i * 0.52) * i * 0.14
-		var lift := -0.46 if _mode == "FALL" else (0.13 if running or cutting or dash else 0.65)
+		var lift := -0.46 if _mode == "FALL" else (0.13 if running or cutting or dash or casting else 0.65)
 		var y := -13 + bob + roundi(wave + lift * i)
 		var x := -4 - i + lean
 		var size := maxi(1, 7 - int(i * 0.48))
@@ -154,7 +162,7 @@ func _draw() -> void:
 		_rect(x, y, 1, size + 1, "b")
 		_rect(x, y, 1, size, "r")
 		_rect(x, y, 1, 1, "o")
-	if cutting or dash:
+	if cutting or dash or casting:
 		_boot(-5, 2 if dash else 0)
 		_boot(4, 0)
 	elif air:
@@ -174,7 +182,11 @@ func _draw() -> void:
 	draw_texture(_body, Vector2(-7 + lean, -13 + bob), ink)
 	draw_texture(_head, Vector2(-8 + lean, -27 + bob), ink)
 	_rect(4 + lean, -10 + bob, 2, 2, "y")
-	if cutting:
+	if casting:
+		EchoArt.cast(self, _move, _tick)
+	elif cutting:
 		Blade.hero(self, _cut, _tick, _move, bob)
+	elif imprint != null and _mode not in ["HURT", "DOWN"]:
+		EchoArt.armed(self, imprint, _clock, bob, dash)
 	elif _combat and _mode not in ["HURT", "DOWN"]:
 		Blade.sword(self, Vector2(5, -9 + bob), -2.95 if dash else -0.66, 12 if dash else 5, Color("44dcf7"))

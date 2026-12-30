@@ -3,11 +3,14 @@ extends RefCounted
 const Player = preload("res://actors/player/player.gd")
 const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
-enum Mode { FREE, CUT, DASH, HURT, DOWN }
+const EchoMove = preload("res://combat/echo_move.gd")
+enum Mode { FREE, CUT, DASH, HURT, DOWN, CAST }
 
 signal swoosh(index: int)
 signal dashed
 signal afterimage(at: Vector2, facing: int)
+signal released(skill: EchoMove)
+signal unleashed(skill: EchoMove)
 
 var body: Player
 var rules: Rules
@@ -22,6 +25,11 @@ var protection := 0
 var slash_queue := 0
 var dash_queue := 0
 var jump_queue := 0
+var counter_queue := 0
+var stored: EchoMove
+var casting: EchoMove
+var dash_origin := Rect2()
+var precise := false
 var _push := 0.0
 var _facing := 1
 
@@ -42,10 +50,15 @@ func reset(at: Vector2) -> void:
 	health = rules.max_hp
 	cooldown = 0
 	protection = 0
+	move = null
+	casting = null
+	stored = null
+	precise = false
 	clear_inputs()
 
 
 func clear_inputs() -> void:
+	counter_queue = 0
 	slash_queue = 0
 	dash_queue = 0
 	jump_queue = 0
@@ -53,6 +66,9 @@ func clear_inputs() -> void:
 
 func press(action: StringName) -> void:
 	match action:
+		&"counter":
+			if stored != null:
+				counter_queue = rules.counter_buffer
 		&"slash": slash_queue = rules.buffer
 		&"evade": dash_queue = rules.buffer
 		&"jump": jump_queue = body.tuning.buffer_ticks
@@ -85,23 +101,63 @@ func _can_dodge() -> bool:
 	return mode == Mode.FREE
 
 
+func precision_open() -> bool:
+	return mode == Mode.DASH and protection == 0 and frame < mini(rules.perfect_ticks, rules.i_frames) and not precise
+
+
+func capture(skill: EchoMove) -> bool:
+	precise = true
+	if stored != null:
+		return false
+	stored = skill
+	return true
+
+
+func _can_cast() -> bool:
+	match mode:
+		Mode.FREE: return true
+		Mode.DASH: return frame >= rules.i_frames
+		Mode.CUT: return connected or frame >= move.windup + move.active
+	return false
+
+
+func _cast(foe_x: float) -> void:
+	# Aim after crossing the opponent, even if the original dash key is held.
+	_facing = 1 if foe_x >= body.position.x else -1
+	body.facing = _facing
+	mode = Mode.CAST
+	casting = stored
+	stored = null
+	move = casting
+	connected = false
+	frame = 0
+	body.buffered = 0
+	clear_inputs()
+	released.emit(casting)
+
+
 func _advance(axis: float, foe_x: float) -> void:
 	frame += 1
 	cooldown = maxi(0, cooldown - 1)
 	protection = maxi(0, protection - 1)
-	if (mode == Mode.CUT and frame >= move.duration) or (
+	if (mode in [Mode.CUT, Mode.CAST] and frame >= move.duration) or (
 			mode == Mode.DASH and frame >= rules.evade_ticks) or (mode == Mode.HURT and frame >= 13):
 		mode = Mode.FREE
+		casting = null
 		body.velocity.x = 0
 	if dash_queue > 0 and _can_dodge():
 		_facing = body.facing if is_zero_approx(axis) else int(signf(axis))
 		body.facing = _facing
 		cooldown = rules.recharge
 		mode = Mode.DASH
+		dash_origin = hurt_box()
+		precise = false
 		frame = 0
 		body.buffered = 0
 		clear_inputs()
 		dashed.emit()
+	elif counter_queue > 0 and stored != null and _can_cast():
+		_cast(foe_x)
 	elif slash_queue > 0:
 		if mode == Mode.FREE:
 			_cut(0, axis, foe_x)
@@ -125,10 +181,19 @@ func step(dt: float, axis: float, held: bool, foe_x: float) -> void:
 				afterimage.emit(body.position, _facing)
 			var ease := clampf(float(rules.evade_ticks - frame) / 7, 0, 1)
 			_motion(dt, _facing * rules.dash_speed * ease, "DASH")
+		Mode.CAST:
+			if frame == move.windup:
+				unleashed.emit(casting)
+			var advance := frame >= move.windup - 1 and frame < move.windup + move.active
+			if advance and not casting.radial() and frame % 2 == 0:
+				afterimage.emit(body.position, _facing)
+			_motion(dt, _facing * move.step_speed if advance else 0.0, "CAST")
 		Mode.HURT, Mode.DOWN:
 			_motion(dt, _push, "DOWN" if mode == Mode.DOWN else "HURT")
 			_push = move_toward(_push, 0, dt * 760)
 	body.get_node("Hero").combat_pose(index, frame, move, protection)
+	body.get_node("Hero").imprint = stored
+	counter_queue = maxi(0, counter_queue - 1)
 	dash_queue = maxi(0, dash_queue - 1)
 	slash_queue = maxi(0, slash_queue - 1)
 	jump_queue = maxi(0, jump_queue - 1)
@@ -143,7 +208,16 @@ func _motion(dt: float, vx: float, pose: String) -> void:
 
 
 func invulnerable() -> bool:
-	return mode == Mode.DOWN or protection > 0 or (mode == Mode.DASH and frame < rules.i_frames)
+	return invulnerability_left() > 0 or mode == Mode.DOWN
+
+
+func invulnerability_left() -> int:
+	var skill_guard := 0
+	if mode == Mode.CAST:
+		skill_guard = casting.guard_ticks - frame
+	elif mode == Mode.DASH:
+		skill_guard = rules.i_frames - frame
+	return maxi(protection, skill_guard)
 
 
 func hurt_box() -> Rect2:
@@ -151,10 +225,13 @@ func hurt_box() -> Rect2:
 
 
 func hit_box() -> Rect2:
-	if mode != Mode.CUT or frame < move.windup or frame >= move.windup + move.active:
+	if mode not in [Mode.CUT, Mode.CAST] or frame < move.windup or frame >= move.windup + move.active:
 		return Rect2()
 	var reach := move.reach
-	var height := 24 if index == 0 else 30
+	if mode == Mode.CAST and casting.radial():
+		var spread := casting.wave_radius(frame)
+		return Rect2(body.position - Vector2(spread, 27), Vector2(2 * spread, 27))
+	var height := 24 if mode == Mode.CUT and index == 0 else 30
 	return Rect2(body.position + Vector2(-2 if _facing > 0 else -reach, -height), Vector2(reach + 2, height))
 
 
@@ -162,6 +239,9 @@ func take_hit(direction: int) -> void:
 	health = maxi(0, health - rules.foe_damage)
 	protection = rules.hurt_protection
 	mode = Mode.DOWN if health == 0 else Mode.HURT
+	casting = null
+	if health == 0:
+		stored = null
 	frame = 0
 	_push = direction * 148.0
 	body.velocity.y = -65

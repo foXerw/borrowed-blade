@@ -58,10 +58,12 @@ func burst(at: Vector2, dir: int, damage: int, power: int, hurt := false) -> voi
 	direction = dir
 	age = 0
 	var ink := Color("ff674e") if hurt else Color("ffbc3d")
+	if power == 3:
+		ink = Color("7bffff")
 	if damage:
 		var x := clampf(at.x + dir * 6, 10, 293)
 		_numbers.append({"at": Vector2(x, at.y - 29), "t": 0.54, "num": str(damage),
-				"ink": ink if hurt or power == 2 else Color("fffbce"), "dx": dir})
+				"ink": ink if hurt or power >= 2 else Color("fffbce"), "dx": dir})
 	for i in range(11 + 8 * power):
 		var a := _rng.randf_range(-2, 1.1) if i % 3 else _rng.randf_range(0, TAU)
 		var v := Vector2.from_angle(a) * _rng.randf_range(45, 128 + 28 * power)

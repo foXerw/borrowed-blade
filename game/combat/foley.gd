@@ -2,7 +2,8 @@ extends Node
 ## Original one-shot effects. Synthesize once so the audio thread only plays PCM.
 const RATE := 24000
 const POOL := 8
-const TYPES := ["swipe", "strike", "heavy", "dash", "warn", "hurt", "break"]
+const TYPES := ["swipe", "strike", "heavy", "dash", "warn", "hurt", "break",
+	"cue", "capture", "release", "impact"]
 var sounds := {}
 var voices: Array[AudioStreamPlayer] = []
 var volume := 1
@@ -36,7 +37,8 @@ func stop() -> void:
 
 func _render(key: String) -> AudioStreamWAV:
 	var duration: float = {"dash": 0.21, "swipe": 0.14, "strike": 0.15, "heavy": 0.29,
-			"warn": 0.26, "hurt": 0.19, "break": 0.46}[key]
+			"warn": 0.26, "hurt": 0.19, "break": 0.46, "cue": 0.14,
+			"capture": 0.38, "release": 0.21, "impact": 0.40}[key]
 	var random := RandomNumberGenerator.new()
 	random.seed = key.hash()
 	var count := int(RATE * duration)
@@ -56,6 +58,18 @@ func _render(key: String) -> AudioStreamWAV:
 			out += 0.17 * sin(TAU * (750 - 245 * phase) * t) * peak
 		elif key == "warn":
 			out = (sin(t * 4867) * 0.35 + sin(t * 9171) * 0.14 + low) * exp(-t * 14)
+		elif key == "cue":
+			# A dry metal tick leads into the gold window.
+			out = (0.3 * sin(11621 * t) + 0.15 * sin(18122 * t) + low) * exp(-42 * t)
+		elif key == "capture":
+			var glass := 0.32 * sin(t * 6933) + 0.21 * sin(t * 10023) + 0.11 * sin(t * 15600)
+			out = glass * exp(-9 * t) + (noise * 0.4 + 0.4 * sin(t * 1000)) * exp(-68 * t)
+			out += low * exp(-50 * pow(phase - 0.3, 2))
+		elif key == "release":
+			out = (1.9 * low + 0.15 * sin(t * (3400 + t * 16520))) * sin(PI * phase)
+		elif key == "impact":
+			out = 0.82 * sin(390 * t + 8.0 * (1 - exp(-92 * t))) * exp(-10 * t)
+			out += (noise * 0.64 + sin(7913 * t) * 0.22) * exp(-47 * t) + low * exp(-6 * t)
 		else:
 			var bass := 65.0 if key in ["heavy", "break"] else 106.0
 			out = sin(TAU * (bass * t + 1.37 * (1 - exp(-t * 92)))) * 0.75 * exp(-phase * 5)

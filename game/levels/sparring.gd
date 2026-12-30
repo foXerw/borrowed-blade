@@ -3,6 +3,7 @@ extends Node2D
 const Fighter = preload("res://combat/swordsman.gd")
 const Rules = preload("res://combat/rules.gd")
 const Warden = preload("res://actors/warden/warden.gd")
+const EchoMove = preload("res://combat/echo_move.gd")
 const START := Vector2(91, 139)
 const POST := Vector2(227, 139)
 
@@ -22,18 +23,29 @@ var wins := 0
 var paused := false
 var shake := 1
 var debug := false
+var assist := true
+var focus := 0
+var _guide_phase := 0
+var message: StringName
+var message_ticks := 0
+var captures := 0
+var counters := 0
+var perfects := 0
+var last_move := &""
 
 
 func _ready() -> void:
 	fighter = Fighter.new(hero, rules)
 	fighter.swoosh.connect(_swing)
+	fighter.released.connect(_wind_counter)
+	fighter.unleashed.connect(_release_counter)
 	fighter.afterimage.connect(fx.echo)
 	fighter.dashed.connect(sound.play.bind("dash"))
 	fighter.dashed.connect(_footfall.bind(8))
 	hero.jumped.connect(_footfall.bind(4))
 	hero.landed.connect(_landed)
 	foe.warn.connect(sound.play.bind("warn"))
-	foe.swing.connect(sound.play.bind("swipe", 0.65))
+	foe.swing.connect(_warden_swing)
 	$Court.hero = hero
 	$Court.foe = foe
 	hud.setup(self)
@@ -42,6 +54,47 @@ func _ready() -> void:
 
 func _swing(index: int) -> void:
 	sound.play("swipe", [1.12, 1.38, 0.74][index])
+
+
+func _warden_swing() -> void:
+	if foe.technique.radial():
+		sound.play("heavy", 0.72)
+		fx.dust(foe.position, 18)
+	else:
+		sound.play("swipe", 0.65)
+
+
+func _wind_counter(skill: EchoMove) -> void:
+	focus = 0
+	last_move = skill.label()
+	_notice(&"CASTING", 29)
+	sound.play("release", 0.83 if skill.radial() else 1.1)
+
+
+func _release_counter(skill: EchoMove) -> void:
+	fx.dust(hero.position, 16)
+	if skill.radial():
+		sound.play("heavy", 0.76)
+	else:
+		sound.play("swipe", 0.85)
+
+
+func _notice(key: StringName, ticks: int) -> void:
+	message = key
+	message_ticks = ticks
+
+
+func request_counter() -> void:
+	if fighter.stored != null:
+		fighter.press(&"counter")
+	elif fighter.mode != Fighter.Mode.CAST and fighter.health > 0 and foe.health > 0:
+		_notice(&"NO_MOVE", 40)
+
+
+func cycle_drill() -> void:
+	foe.drill = (foe.drill + 1) % Warden.Drill.size()
+	restart()
+	_notice([&"ALTERNATE", &"RUSH", &"QUAKE"][foe.drill], 60)
 
 
 func _footfall(count: int) -> void:
@@ -58,14 +111,23 @@ func restart(reset_count := true) -> void:
 	fighter.reset(START)
 	if reset_count:
 		wins = 0
+		captures = 0
+		counters = 0
+		perfects = 0
 	foe.reset(rules, POST, true)
 	foe.show()
 	freeze = 0
+	focus = 0
+	_guide_phase = 0
+	message_ticks = 0
+	message = &""
+	last_move = &""
 	streak = 0
 	streak_left = 0
 	total = 0
 	spar_ticks = 0
 	fx.clear()
+	$Resonance.reset()
 	sound.stop()
 	$Camera.offset = Vector2.ZERO
 
@@ -89,11 +151,35 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
 		restart()
 		return
+	if event.is_action_pressed(&"drill"):
+		cycle_drill()
+		return
 	if fighter.mode == Fighter.Mode.DOWN or foe.state == Warden.Mode.DEAD:
+		return
+	if event.is_action_pressed(&"counter"):
+		request_counter()
 		return
 	for action in [&"slash", &"evade", &"jump"]:
 		if event.is_action_pressed(action):
 			fighter.press(action)
+
+
+func _hold_tick() -> bool:
+	# Slow only the combat clock. Input, particles, interface and audio stay live.
+	if freeze > 0:
+		freeze -= 1
+		return true
+	if focus > 0:
+		if fighter.counter_queue:
+			focus = 0
+		else:
+			focus -= 1
+			return focus % 3 != 0
+	if assist and foe.gold():
+		_guide_phase = (_guide_phase + 1) % 3
+		return _guide_phase != 0
+	_guide_phase = 0
+	return false
 
 
 func _physics_process(dt: float) -> void:
@@ -101,10 +187,11 @@ func _physics_process(dt: float) -> void:
 	if paused:
 		return
 	$Camera.offset = fx.step(dt, shake)
+	$Resonance.step()
 	if foe.state != Warden.Mode.WATCH and foe.state != Warden.Mode.DEAD and fighter.mode != Fighter.Mode.DOWN:
 		spar_ticks += 1
-	if freeze > 0:
-		freeze -= 1
+	message_ticks = maxi(0, message_ticks - 1)
+	if _hold_tick():
 		return
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if foe.state == Warden.Mode.WATCH and (axis or fighter.slash_queue or fighter.dash_queue or fighter.jump_queue):
@@ -114,7 +201,10 @@ func _physics_process(dt: float) -> void:
 		if fighter.frame >= 90:
 			restart(false)
 		return
+	var was_gold := foe.gold()
 	foe.step(dt, hero.position)
+	if foe.gold() and not was_gold:
+		sound.play("cue")
 	if foe.state == Warden.Mode.DEAD:
 		if foe.frame == 12:
 			fx.burst(foe.position - Vector2(0, 15), -foe.facing, 0, 2)
@@ -145,29 +235,63 @@ func _resolve() -> void:
 	var box := fighter.hit_box()
 	if not fighter.connected and box.has_area() and box.intersects(foe.hurt_box()):
 		fighter.connected = true
-		var amount := foe.take_hit(fighter.move, hero.facing)
+		var counter := fighter.mode == Fighter.Mode.CAST
+		var direction := 1 if foe.position.x >= hero.position.x else -1
+		var amount := foe.take_hit(fighter.move, direction, counter)
 		freeze = fighter.move.freeze
 		streak += 1
 		streak_left = 48
 		total += amount
-		var at := foe.position - Vector2(hero.facing * 7, 14)
-		fx.burst(at, hero.facing, amount, fighter.index)
-		sound.play("heavy" if fighter.index == 2 else "strike", 1.16 if fighter.index == 1 else 1.0)
+		var at := foe.position - Vector2(direction * 7, 14)
+		fx.burst(at, direction, amount, 3 if counter else fighter.index)
+		if counter:
+			counters += 1
+			_notice(&"COUNTER_HIT", 32)
+			sound.play("impact", 0.84 if fighter.casting.radial() else 1.0)
+		else:
+			sound.play("heavy" if fighter.index == 2 else "strike", 1.16 if fighter.index == 1 else 1.0)
 		if foe.health == 0:
 			wins += 1
+			fighter.stored = null
+			hero.get_node("Hero").imprint = null
 			fighter.clear_inputs()
 			return
-	if foe.state != Warden.Mode.LUNGE or foe.spent or not foe.hit_box().intersects(fighter.hurt_box()):
+	if foe.state != Warden.Mode.LUNGE or foe.spent:
 		return
-	if fighter.invulnerable():
+	var danger := foe.hit_box()
+	var precise := fighter.precision_open()
+	# A dash can clear the entire hit area before the first active tick.
+	# Only count its original footprint on that first tick, never on a later miss.
+	var escaped := precise and foe.frame == 0 and danger.intersects(fighter.dash_origin)
+	if not escaped and not danger.intersects(fighter.hurt_box()):
 		return
 	foe.spent = true
+	if precise:
+		_perfect()
+		return
+	if fighter.invulnerable():
+		if fighter.mode == Fighter.Mode.DASH:
+			_notice(&"EARLY", 35)
+		return
 	fighter.take_hit(foe.facing)
 	freeze = maxi(freeze, 4)
 	streak = 0
 	streak_left = 0
 	fx.burst(hero.position - Vector2(0, 15), foe.facing, rules.foe_damage, 1, true)
 	sound.play("hurt")
+
+
+func _perfect() -> void:
+	var acquired := fighter.capture(foe.technique)
+	perfects += 1
+	if acquired:
+		captures += 1
+		hero.get_node("Hero").imprint = fighter.stored
+	_notice(&"PERFECT" if acquired else &"KEPT", 58 if acquired else 39)
+	freeze = rules.capture_freeze
+	focus = rules.focus_ticks
+	sound.play("capture", 1.0 if acquired else 0.81)
+	$Resonance.capture(hero.position, foe.position, fighter.stored, acquired)
 
 
 func dps() -> int:
