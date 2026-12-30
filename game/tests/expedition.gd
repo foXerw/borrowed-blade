@@ -21,6 +21,10 @@ func _run() -> void:
 	await tick(9)
 	await snapshot("m5-lobby")
 	tap(KEY_ENTER)
+	await tick(5)
+	check(level.page == "ARM","select technique")
+	await snapshot("m8-arm")
+	tap(KEY_ENTER)
 	await tick(6)
 	while rooms < 40 and level.page != "RESULT":
 		var page: String = level.page

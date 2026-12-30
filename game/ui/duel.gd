@@ -38,9 +38,10 @@ func setup(parent: Node2D) -> void:
 		rows = ADVENTURE
 	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
-		arena.shake = clampi(int(_config.get_value("duel", "shake", 1)), 0, 2)
-		arena.sound.volume = clampi(int(_config.get_value("duel", "sound", 1)), 0, 2)
-		arena.assist = bool(_config.get_value("duel", "assist", true))
+		var prefs := Words.preferences(_config)
+		arena.shake = prefs.shake
+		arena.sound.volume = prefs.sound
+		arena.assist = prefs.assist
 	Input.joy_connection_changed.connect(_connection)
 
 
@@ -123,7 +124,7 @@ func _click(point: Vector2) -> void:
 
 func handle(event: InputEvent) -> bool:
 	if listing:
-		if event.is_pressed() and not event.is_echo():
+		if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
 			listing = false
 		return true
 	if arena.paused and not nav.accepts(event):
@@ -144,7 +145,7 @@ func handle(event: InputEvent) -> bool:
 			if not arena.debug and Rect2(6, 34, 85, 20).has_point(event.position):
 				arena.request_counter()
 				return true
-			if arena.foe.state == Warden.Mode.WATCH and Rect2(227, 34, 87, 20).has_point(event.position):
+			if not arena.encounter and arena.foe.state == Warden.Mode.WATCH and Rect2(227, 34, 87, 20).has_point(event.position):
 				arena.cycle_drill()
 				return true
 		if event.button_index == MOUSE_BUTTON_LEFT and event.position.y >= 161:

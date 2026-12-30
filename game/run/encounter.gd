@@ -33,11 +33,13 @@ func prepare(template: Rules) -> Rules:
 			rules.quake.damage -= 6
 	rules.rush.tell_ticks -= pace
 	rules.quake.tell_ticks -= pace
+	preload("res://run/bells.gd").modify(rules,spec.get("bell",0))
 	charms.prepare(rules)
 	return rules
 
 
 func start(f: Fighter, foe: Node2D) -> void:
+	f.oath = spec.get("oath",0)
 	foe.configure(spec.style, spec.elite, spec.opening, spec.tier)
 	f.health = spec.life
 	if spec.slot >= 0:

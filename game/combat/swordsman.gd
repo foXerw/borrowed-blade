@@ -5,7 +5,10 @@ const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
 const HURT_TICKS := 13
+const DRAW_FIRST := 5
+const DRAW_LAST := 12
 enum Mode { FREE, CUT, DASH, HURT, DOWN, CAST }
+enum Oath { STANDARD, GALE, STILL }
 
 signal swoosh(index: int)
 signal dashed
@@ -31,6 +34,9 @@ var stored: EchoMove
 var casting: EchoMove
 var dash_origin := Rect2()
 var precise := false
+var oath: int = Oath.STANDARD
+var braced := false
+var gale_cut := false
 var _push := 0.0
 var _facing := 1
 var _dash_direction := 0
@@ -56,6 +62,9 @@ func reset(at: Vector2) -> void:
 	casting = null
 	stored = null
 	precise = false
+	oath = Oath.STANDARD
+	braced = false
+	gale_cut = false
 	clear_inputs()
 
 
@@ -89,8 +98,15 @@ func _face(axis: float, foe_x: float) -> void:
 	_facing = body.facing
 
 
-func _cut(stage: int, axis: float, foe_x: float) -> void:
-	_face(axis, foe_x)
+func _cut(stage: int, axis: float, foe_x: float, draw_cut := false) -> void:
+	gale_cut = draw_cut
+	braced = false
+	if draw_cut:
+		# Turn back towards the target even if the player still holds the dash direction.
+		_facing = 1 if foe_x >= body.position.x else -1
+		body.facing = _facing
+	else:
+		_face(axis, foe_x)
 	mode = Mode.CUT
 	index = stage
 	move = rules.cuts[stage]
@@ -105,7 +121,7 @@ func _can_dodge(ahead := 0) -> bool:
 		return false
 	match mode:
 		Mode.FREE: return true
-		Mode.CUT: return connected or frame + ahead >= move.windup + move.active
+		Mode.CUT: return connected or frame + ahead >= (move.duration if gale_cut else move.windup + move.active)
 		Mode.HURT: return frame + ahead >= HURT_TICKS
 		Mode.DASH: return frame + ahead >= rules.evade_ticks
 		Mode.CAST: return frame + ahead >= move.duration
@@ -121,8 +137,15 @@ func precision_open() -> bool:
 	return mode == Mode.DASH and protection == 0 and frame < mini(rules.perfect_ticks, rules.i_frames) and not precise
 
 
+func draw_open(ahead := 0) -> bool:
+	return mode == Mode.DASH and oath == Oath.GALE and frame + ahead >= DRAW_FIRST and frame + ahead <= DRAW_LAST
+
+
 func capture(skill: EchoMove) -> bool:
 	precise = true
+	if braced:
+		# The capture freeze starts before the next movement tick.
+		body.get_node("Hero").parry_pose(false, true)
 	if stored != null:
 		return false
 	stored = skill
@@ -132,8 +155,8 @@ func capture(skill: EchoMove) -> bool:
 func _can_cast() -> bool:
 	match mode:
 		Mode.FREE: return true
-		Mode.DASH: return frame >= rules.i_frames
-		Mode.CUT: return connected or frame >= move.windup + move.active
+		Mode.DASH: return precise if braced else frame >= rules.i_frames
+		Mode.CUT: return connected or (not gale_cut and frame >= move.windup + move.active)
 	return false
 
 
@@ -142,6 +165,8 @@ func _cast(foe_x: float) -> void:
 	_facing = 1 if foe_x >= body.position.x else -1
 	body.facing = _facing
 	mode = Mode.CAST
+	braced = false
+	gale_cut = false
 	casting = stored
 	if casting.pillar():
 		# Lock the return stroke here, before startup. A moving enemy can leave it.
@@ -163,10 +188,16 @@ func _advance(axis: float, foe_x: float) -> void:
 			mode == Mode.DASH and frame >= rules.evade_ticks) or (mode == Mode.HURT and frame >= HURT_TICKS):
 		mode = Mode.FREE
 		casting = null
+		braced = false
+		gale_cut = false
 		body.velocity.x = 0
 	if dash_queue > 0 and _can_dodge():
+		braced = oath == Oath.STILL and _dash_direction == 0 and is_zero_approx(axis)
+		gale_cut = false
 		_facing = _dash_direction
-		if _facing == 0:
+		if braced:
+			_facing = 1 if foe_x >= body.position.x else -1
+		elif _facing == 0:
 			_facing = body.facing if is_zero_approx(axis) else int(signf(axis))
 		body.facing = _facing
 		cooldown = rules.recharge
@@ -181,7 +212,11 @@ func _advance(axis: float, foe_x: float) -> void:
 	elif slash_queue > 0:
 		if mode == Mode.FREE:
 			_cut(0, axis, foe_x)
-		elif mode == Mode.CUT and index < rules.cuts.size() - 1 and frame >= move.chain_at:
+		elif draw_open() and counter_queue == 0 and rules.cuts.size() > 1:
+			_cut(1, 0, foe_x, true)
+		elif mode == Mode.DASH and braced and precise:
+			_cut(0, 0, foe_x)
+		elif mode == Mode.CUT and (not gale_cut or connected) and index < rules.cuts.size() - 1 and frame >= move.chain_at:
 			_cut(index + 1, axis, foe_x)
 
 
@@ -195,12 +230,17 @@ func step(dt: float, axis: float, held: bool, foe_x: float) -> void:
 			if frame == move.windup - 2:
 				swoosh.emit(index)
 			var drive := move.step_speed if frame >= move.windup - 1 and frame < move.windup + move.active else 0.0
-			_motion(dt, _facing * drive, "CUT")
+			_motion(dt, _facing * drive, "DRAW" if gale_cut else "CUT")
 		Mode.DASH:
-			if frame % 3 == 0 and frame < 13:
-				afterimage.emit(body.position, _facing)
-			var ease := clampf(float(rules.evade_ticks - frame) / 7, 0, 1)
-			_motion(dt, _facing * rules.dash_speed * ease, "DASH")
+			if braced:
+				_motion(dt, 0.0, "BRACE")
+				body.get_node("Hero").parry_pose(precision_open(), precise)
+			else:
+				if frame % 3 == 0 and frame < 13:
+					afterimage.emit(body.position, _facing)
+				var ease := clampf(float(rules.evade_ticks - frame) / 7, 0, 1)
+				# A press on this displayed frame resolves on the next simulation tick.
+				_motion(dt, _facing * rules.dash_speed * ease, "GALE" if draw_open(1) else "DASH")
 		Mode.CAST:
 			if frame == move.windup:
 				unleashed.emit(casting)
@@ -235,7 +275,7 @@ func invulnerability_left() -> int:
 	var skill_guard := 0
 	if mode == Mode.CAST:
 		skill_guard = casting.guard_ticks - frame
-	elif mode == Mode.DASH:
+	elif mode == Mode.DASH and not braced:
 		skill_guard = rules.i_frames - frame
 	return maxi(protection, skill_guard)
 
@@ -261,6 +301,8 @@ func take_hit(direction: int) -> void:
 	health = maxi(0, health - rules.foe_damage)
 	protection = rules.hurt_protection
 	mode = Mode.DOWN if health == 0 else Mode.HURT
+	braced = false
+	gale_cut = false
 	casting = null
 	if health == 0:
 		stored = null

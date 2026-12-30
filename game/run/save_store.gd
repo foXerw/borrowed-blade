@@ -53,12 +53,15 @@ func read_snapshot() -> Dictionary:
 	return newest
 
 
-func write(snapshot: Dictionary) -> Error:
+func write(snapshot: Dictionary, expected_generation := -1) -> Error:
 	if not _valid(snapshot):
 		return _fail(ERR_INVALID_DATA)
 	read_snapshot()
 	if last_error != OK:
 		return last_error
+	# A previously opened window may still hold an older, otherwise valid profile.
+	if expected_generation >= 0 and generation != expected_generation:
+		return _fail(ERR_BUSY)
 	if generation == 0x7fffffffffffffff:
 		return _fail(ERR_OUT_OF_MEMORY)
 	var next := generation + 1
@@ -95,13 +98,15 @@ func archive_damaged() -> Error:
 			var err := DirAccess.copy_absolute(source,backup)
 			if err != OK:
 				return err
-	return clear()
+	return clear(0)
 
 
-func clear() -> Error:
+func clear(expected_generation := -1) -> Error:
 	read_snapshot()
 	if last_error != OK and last_error != ERR_FILE_CORRUPT:
 		return last_error
+	if expected_generation >= 0 and generation != expected_generation:
+		return _fail(ERR_BUSY)
 	# Delete the backup before the current generation. An interrupted clear must
 	# leave either the latest checkpoint or no progress, never an older checkpoint.
 	for suffix in [TEMP, SLOTS[1 - _active], SLOTS[_active]]:

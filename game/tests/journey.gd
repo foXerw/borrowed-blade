@@ -17,7 +17,10 @@ func _run() -> void:
 			var elite := (code + chamber) % 3 == 0 and chamber < 6
 			var spec := trip.opponent(elite)
 			check(spec == trip.opponent(elite), "opponent is stable")
-			check(spec.opening != trip.opponent(not elite).opening, "distinct openers")
+			if chamber < 6:
+				check(spec.opening != trip.opponent(not elite).opening, "distinct openers")
+			else:
+				check(spec == trip.opponent(true),"boss doorway has no elite variant")
 			route += str(spec.style) + str(spec.opening)
 			trip.enter(elite)
 			check(Journey.valid(trip.profile), "fight snapshot")

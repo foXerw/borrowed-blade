@@ -4,6 +4,7 @@ const Pixels = preload("res://art/pixels.gd")
 const Cels = preload("res://art/actor_pixels.gd")
 const Blade = preload("res://art/blade.gd")
 const EchoArt = preload("res://art/counter.gd")
+const OathArt = preload("res://art/oath_art.gd")
 const PALETTE := {
 	"#": 0x110e25, "d": 0x263052, "s": 0x526491, "m": 0x82adcb,
 	"l": 0xc1e8ed, "w": 0xfffce3, "o": 0xff9c2c, "y": 0xffda64,
@@ -142,6 +143,8 @@ var _tick := 0
 var _move: Resource
 var _protect := 0
 var imprint: Resource
+var _parrying := false
+var _caught := false
 
 
 static func dash_echo() -> Texture2D:
@@ -163,6 +166,8 @@ func _ready() -> void:
 
 func reset_pose() -> void:
 	imprint = null
+	_parrying = false
+	_caught = false
 	_protect = 0
 	_frames = 0.0
 	_clock = 0.0
@@ -182,6 +187,12 @@ func combat_pose(cut: int, frame: int, move: Resource, protection: int) -> void:
 	queue_redraw()
 
 
+func parry_pose(ready_to_catch: bool, caught: bool) -> void:
+	_parrying = ready_to_catch
+	_caught = caught
+	queue_redraw()
+
+
 func pose(mode: String, facing: int, speed: float, delta: float) -> void:
 	_clock += delta
 	_frames = fmod(_frames + absf(speed) * delta / 4, 8) if mode == "RUN" else 0.0
@@ -190,8 +201,8 @@ func pose(mode: String, facing: int, speed: float, delta: float) -> void:
 	match mode:
 		"FALL": target = -0.56
 		"RISE": target = 0.50
-		"LAND", "DASH", "CAST": target = -0.22
-		"RUN", "CUT": target = -0.04
+		"LAND", "DASH", "GALE", "CAST": target = -0.22
+		"RUN", "CUT", "DRAW": target = -0.04
 		"DOWN": target = 0.0
 	var dt := minf(1.0 / 30.0, delta)
 	_swing += ((target - _drape) * 310.0 - _swing * 24.0) * dt
@@ -212,13 +223,14 @@ func _stance() -> Vector4i:
 		"FALL": return Vector4i(1, 0, -7, -3)
 		"HURT": return Vector4i(-4, -1, -3, -1) if _tick < 6 else Vector4i(-2, 2, -4, 0)
 		"DOWN": return Vector4i(-5, 7, -5, -1)
-		"DASH":
+		"BRACE": return Vector4i(-1, 1, -1, -1) if _parrying or _caught else Vector4i(2, 4, -3, 0)
+		"DASH", "GALE":
 			if _tick < 2:
 				return Vector4i(2, 4, -6, -1)
 			if _tick >= 12:
 				return Vector4i(3, 2, -4, -1)
 			return Vector4i(5, 5, -8, -3)
-		"CUT", "CAST":
+		"CUT", "DRAW", "CAST":
 			var age: int = _tick - _move.windup
 			if age < _move.active + 2:
 				if _mode == "CAST":
@@ -239,8 +251,9 @@ func _feet() -> Vector4i:
 		"RISE": return Vector4i(-4, 0, 3, 4)
 		"FALL": return Vector4i(-5, 3, 3, 0)
 		"LAND": return Vector4i(-4, 0, 3, 0)
-		"DASH": return Vector4i(-7, 1, 4, 0)
-		"CUT", "CAST":
+		"DASH", "GALE": return Vector4i(-7, 1, 4, 0)
+		"BRACE": return Vector4i(-5, 0, 3, 0)
+		"CUT", "DRAW", "CAST":
 			if _tick < _move.windup:
 				return Vector4i(-4, 0, 2, 1)
 			if _tick < _move.windup + _move.active + 5:
@@ -254,8 +267,8 @@ func _draw() -> void:
 	var bob := stance.y
 	var neck := Vector2(stance.x, bob)
 	var waist := Vector2(roundi(stance.x * 0.6), roundi(bob * 0.6))
-	var dash := _mode == "DASH"
-	var extended := _mode in ["DASH", "CAST", "RUN", "CUT"]
+	var dash := _mode in ["DASH", "GALE"]
+	var extended := dash or _mode in ["CAST", "RUN", "CUT", "DRAW"]
 	var ink := Color.WHITE
 	if _protect > 0:
 		ink = Color(6, 4, 3) if _tick < 5 and _mode == "HURT" else Color(1, 0.8, 0.9, 0.60 if _protect % 6 < 3 else 1.0)
@@ -281,10 +294,16 @@ func _draw() -> void:
 		draw_texture(_art.stream, neck + Vector2(-11, -30), ink)
 	else:
 		draw_texture(_art.plume, neck + Vector2(-9, -30), ink)
-	if _mode == "CAST":
+	if _mode == "GALE":
+		OathArt.gale(self, _tick)
+	if _mode == "BRACE":
+		OathArt.brace(self, _parrying, _caught)
+	elif _mode == "CAST":
 		EchoArt.cast(self, _move, _tick)
-	elif _mode == "CUT":
+	elif _mode in ["CUT", "DRAW"]:
 		Blade.hero(self, _cut, _tick, _move, bob)
+		if _mode == "DRAW":
+			OathArt.draw_cut(self, _tick, _move)
 	elif imprint != null and _mode not in ["HURT", "DOWN"]:
 		EchoArt.armed(self, imprint, _clock, bob, dash)
 	elif _combat and _mode not in ["HURT", "DOWN"]:

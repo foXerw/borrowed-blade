@@ -1,0 +1,42 @@
+勇者，借一招！ / BORROWED BLADE
+M8  •  Windows x64  •  0.8.0-playtest
+
+解压后双击 BorrowedBlade-M8.exe。请保留 Godot-Notices.txt。
+这是离线试玩版，包含原创非音乐音效。没有安装程序、联网排名或 Steam 登录。
+
+第一局
+1. 回车进入「晨钟冒险」，选择「新冒险」与「标准」。第一次建议选稳路。
+2. A / D 移动开战，J 连按三次，或者观察敌人的出招提示。
+3. 进入地面标线，头顶菱形变金时按 K 闪避，立刻按 L 反击。精准闪避只存一招。
+4. 战后可选护符。留招跨房，满槽时不会覆盖。敌人亮甲时反击可以破甲。
+5. 每两战有一段林道。下路跳坑即可过关，上路跳台取星。按「拾 / 留」图案收集可获得预告招式，已有招式时额外加 55 分。
+6. 第七战挑战赫铎。紫色光柱锁定后可直接走开，或在金光时闪避借招。半血破冠后会连招。首领可从入场状态无限重试。
+
+更多玩法
+在战技页选「十二晨钟」，用左右切换目标，回车确认，再选择战技开始。每个目标三种战技各记一枚印记。
+追锋在闪避中按斩击回身出第二刀，未命中时不能连斩。静钟在原地按闪避格挡，按早会受伤，有方向时正常闪避。
+初始可用难度 0、1，通关当前最高档开启更高难度，最高 4。今日挑战按 UTC 日期生成。上次挑战重放最近的种子。
+暂停中的「护符」可查本局效果。每场战斗和林道按入口存档，重进会从当前房间开头继续。选新局覆盖旧局需要确认。
+
+默认操作                       键鼠                     手柄
+移动                            A / D 或方向键           左摇杆、十字键
+跳跃                            空格                     A
+斩击                            J / 左键                 X
+闪避                            K / Shift / 右键         B
+反击                            L / 中键                 RB
+暂停                            Esc                      Start
+确认 / 返回                     Enter / Esc              A / B
+切换语言                        F2                       Back / View
+训练切招 / 重开                 Tab / R                  LB / Y
+战斗中 F1 切换金光缓速，F3 调试，F4 震动，M 音量。设置页可换键、还原或进入选项。
+用户目录为 %APPDATA%\Godot\app_userdata\Borrowed Blade。进度与键位均保留两代。请不要同时开多个窗口游玩。
+
+ENGLISH
+Unzip and run BorrowedBlade-M8.exe. F2 switches languages. Pick Expedition, New Run and Classic.
+Move with A/D, jump with Space, slash with J, dodge on gold with K and cast with L.
+The controller defaults are left stick, A, X, B and RB. Esc or Start pauses. Enter or A confirms.
+Safe fights heal. Elites offer more charms. A stored move survives a room transition.
+Take high paths for stars. Match TAKE / LEAVE to earn a move or 55 extra points.
+The seventh fight is Hedor. Walk out of a purple pillar or dodge on gold to borrow it.
+Select Twelve Bells on the technique screen for twelve optional goals, one seal per technique.
+Room entrances autosave. The boss has free retries. This unsigned build is intended for local testing.

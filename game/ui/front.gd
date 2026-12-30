@@ -28,9 +28,7 @@ func _ready() -> void:
 	Words.install()
 	if not Bindings.installed:
 		Bindings.install("user://bindings" if persist else "")
-	var cfg := ConfigFile.new()
-	if cfg.load(Words.SETTINGS) == OK:
-		$Sound.volume = clampi(int(cfg.get_value("duel", "sound", 1)), 0, 2)
+	$Sound.volume = Words.preferences().sound
 	pad = not Input.get_connected_joypads().is_empty()
 
 

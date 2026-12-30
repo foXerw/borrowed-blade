@@ -38,6 +38,8 @@ var captures := 0
 var counters := 0
 var perfects := 0
 var last_move := &""
+var finishers := 0
+var injuries := 0
 
 
 func _ready() -> void:
@@ -140,6 +142,8 @@ func _landed(speed: float) -> void:
 func restart(reset_count := true) -> void:
 	paused = false
 	fighter.reset(START)
+	finishers = 0
+	injuries = 0
 	if reset_count:
 		wins = 0
 		captures = 0
@@ -289,6 +293,8 @@ func _resolve() -> void:
 		var guarded := foe.armored()
 		var hit := encounter.contact(fighter) if encounter else fighter.move
 		var amount := foe.take_hit(hit, direction, counter)
+		if not counter and fighter.index == 2:
+			finishers += 1
 		if fighter.health > before:
 			hud.heal(fighter.health - before)
 		freeze = fighter.move.freeze
@@ -340,6 +346,7 @@ func _resolve() -> void:
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	fighter.take_hit(knockback)
+	injuries += 1
 	if encounter and not fighter.health:
 		settled.emit(false)
 	freeze = maxi(freeze, 4)

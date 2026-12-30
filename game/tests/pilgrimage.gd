@@ -3,6 +3,7 @@ extends SceneTree
 const Scene = preload("res://levels/pilgrimage.tscn")
 const Layout = preload("res://art/path_layout.gd")
 const Words = preload("res://ui/words.gd")
+const Bindings = preload("res://run/bindings.gd")
 var level
 var checks := 0
 var failures := 0
@@ -22,12 +23,14 @@ func check(ok: bool, detail: String) -> void:
 		printerr("FAIL: " + detail)
 
 
-func _start(value: int, region: int) -> void:
+func _start(value: int, region: int, target := 0, gift := 0) -> void:
 	results.clear()
 	cancelled = 0
 	level = Scene.instantiate()
 	level.layout_seed = value
 	level.region = region
+	level.target_mask = target
+	level.gift = gift
 	level.completed.connect(func(stars: int): results.append(stars))
 	level.abandoned.connect(func(): cancelled += 1)
 	root.add_child(level)
@@ -100,31 +103,39 @@ func _layouts() -> void:
 	check(orders.size() > 12, "layout variety")
 
 
-func _takeoffs(high: bool) -> Array[int]:
+func _takeoffs(route: int) -> Array[int]:
 	var points: Array[int] = []
 	var path: Layout = level.layout
-	if not high:
-		for i in path.floors.size() - 1:
-			points.append(path.floors[i].end.x - 11)
-		return points
 	var step_index := 0
-	for fork in path.forks:
-		points.append(path.platforms[step_index].position.x - 32)
-		for _step in Layout.FORKS[fork].steps:
-			points.append(path.platforms[step_index].end.x - 8)
-			step_index += 1
+	var floor_index := 0
+	for i in path.forks.size():
+		var fork: Dictionary = Layout.FORKS[path.forks[i]]
+		if route & (1 << i):
+			points.append(path.platforms[step_index].position.x - 32)
+			for j in fork.steps.size():
+				points.append(path.platforms[step_index + j].end.x - 8)
+		else:
+			for j in fork.gaps.size():
+				points.append(path.floors[floor_index + j].end.x - 11)
+		step_index += fork.steps.size()
+		floor_index += fork.gaps.size()
 	return points
 
 
-func _route(value: int, region: int, high: bool, gamepad: bool) -> void:
-	await _start(value, region)
+func _route(value: int, region: int, route: int, gamepad: bool, target := 0, gift := 0) -> void:
+	await _start(value, region, target, gift)
 	var path: Layout = level.layout
 	var hero = level.hero
-	var points := _takeoffs(high)
+	var points := _takeoffs(route)
+	var expected: Array[bool] = []
+	var success := target > 0 and route == target
+	for i in 3:
+		expected.append((route & (1 << i)) != 0)
+		check(level.hud.target_status(i) == 0, "no precompleted targets")
 	var next := 0
 	var jumping := false
 	var took_route := ""
-	var label := "seed=%d region=%d high=%s pad=%s forks=%s" % [value, region, high, gamepad, path.forks]
+	var label := "seed=%d region=%d route=%d target=%d pad=%s forks=%s" % [value, region, route, target, gamepad, path.forks]
 	_press(KEY_D, JOY_BUTTON_DPAD_RIGHT, true, gamepad)
 	for t in 760:
 		if jumping and hero.velocity.y >= 0:
@@ -136,16 +147,32 @@ func _route(value: int, region: int, high: bool, gamepad: bool) -> void:
 			jumping = true
 			next += 1
 		await physics_frame
-		if t == 88 and high:
+		if t == 88 and route == 7 and not target:
 			await _snapshot("trail-region-" + str(region))
+		if target == 5 and t == 228:
+			await _snapshot("trail-contract")
+		if t == 570 and target and DisplayServer.get_name() == "headless":
+			# Exercise only the two arrival sounds on the dummy audio driver.
+			level.sound.volume = 1
 		if level.falls or level.finished:
 			break
 	_press(KEY_D, JOY_BUTTON_DPAD_RIGHT, false, gamepad)
 	_press(KEY_SPACE, JOY_BUTTON_A, false, gamepad)
+	if target == 5 and success:
+		await _snapshot("trail-contract-arrival")
 	for i in 39:
 		await physics_frame
 	check(level.finished and level.falls == 0, "bell reached: " + label + " " + took_route)
-	check(results == [3 if high else 0] and cancelled == 0, "single settlement: " + label + " actual=" + str(results))
+	check(results == [expected.count(true)] and cancelled == 0, "single settlement: " + label + " actual=" + str(results))
+	check(level.collected == expected, "exact pickup positions " + label)
+	check(level.matched == success, "position-sensitive contract " + label)
+	if target > 0:
+		for i in 3:
+			var correct := ((route ^ target) & (1 << i)) == 0
+			check(level.hud.target_status(i) == (1 if correct else -1), "target feedback " + label)
+		if DisplayServer.get_name() == "headless":
+			var second = level.sound.voices[1].stream
+			check(second == (level.sound.sounds["cue"] if success else null), "success chime " + label)
 	check(next == points.size(), "all jumps executed")
 	check(level.hud.pad == gamepad, "correct input prompts")
 	check(level.camera.position.x == Layout.WIDTH - 160, "camera ends at shrine")
@@ -153,8 +180,8 @@ func _route(value: int, region: int, high: bool, gamepad: bool) -> void:
 
 
 func _recovery() -> void:
-	await _start(410, 1)
-	var points := _takeoffs(true)
+	await _start(410, 1, 5, 0)
+	var points := _takeoffs(7)
 	var next := 0
 	var jumping := false
 	_press(KEY_D, JOY_BUTTON_DPAD_RIGHT, true, false)
@@ -174,6 +201,7 @@ func _recovery() -> void:
 	check(level.falls == 1 and level.beacon > 0, "nearby beacon")
 	check(level.hero.position.distance_to(level.layout.beacons[level.beacon]) < 1, "recovery point")
 	check(level.collected == [true, false, false], "star retained after pit")
+	check(level.hud.target_status(0) == 1, "target progress retained")
 	for i in 16:
 		await physics_frame
 	check(level.hero.is_on_floor(), "playable within 16 ticks")
@@ -215,9 +243,72 @@ func _run() -> void:
 	TranslationServer.set_locale("en")
 	_layouts()
 	for i in 5:
-		await _route(32 + i, i % 3, true, i % 2 == 0)
-		await _route(32 + i, i % 3, false, i % 2 != 0)
+		await _route(32 + i, i % 3, 7, i % 2 == 0)
+		await _route(32 + i, i % 3, 0, i % 2 != 0)
+	await _contracts()
 	await _recovery()
 	await _controls()
+	await _bindings()
 	print("Pilgrimage: %d checks / %d failures" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+func _contracts() -> void:
+	var font = preload("res://ui/pixel_type.gd").new()
+	var widths := {"PATH_TAKE": 30, "PATH_LEAVE": 30, "PATH_MATCH": 169,
+			"PATH_SCORE": 39, "RUSH": 39, "QUAKE": 39}
+	for key in widths:
+		check(Words.STRINGS.has(key), "contract translation " + key)
+		if not Words.STRINGS.has(key):
+			continue
+		for label in Words.STRINGS[key]:
+			check(font.width(label) <= widths[key], "HUD clearance " + key)
+	for target in range(1, 7):
+		TranslationServer.set_locale("en" if target % 2 == 0 else "zh_CN")
+		await _route(32 + target, target % 3, target, target % 2 == 1, target, target % 3 - 1)
+	# Equal star count, wrong positions. Extra and missing stars never match.
+	await _route(21, 0, 2, true, 1)
+	await _route(23, 1, 7, false, 3)
+	await _route(25, 2, 0, true, 6)
+
+
+func _bindings() -> void:
+	# Keep remaps in this test process only.
+	Bindings.install("")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F
+	Bindings.bind(&"move_right", Bindings.Device.KEYBOARD, key)
+	key.physical_keycode = KEY_W
+	Bindings.bind(&"jump", Bindings.Device.KEYBOARD, key)
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_RIGHT_STICK
+	Bindings.bind(&"jump", Bindings.Device.PAD, pad)
+	await _start(334, 1, 3, 0)
+	_press(KEY_F, JOY_BUTTON_A, true, false)
+	for i in 9:
+		await physics_frame
+	check(level.hero.velocity.x == 95 and level.hud.key_label("MOVE") == "A F", "remapped movement")
+	_press(KEY_F, JOY_BUTTON_A, false, false)
+	_press(KEY_W, JOY_BUTTON_A, true, false)
+	await physics_frame
+	check(level.hero.velocity.y < 0 and level.hud.key_label("JUMP") == "W", "remapped keyboard jump")
+	_press(KEY_W, JOY_BUTTON_A, false, false)
+	for i in 42:
+		await physics_frame
+	_press(KEY_SPACE, JOY_BUTTON_RIGHT_STICK, true, true)
+	await physics_frame
+	check(level.hero.velocity.y < 0 and level.hud.key_label("JUMP") == "RS", "remapped pad jump")
+	check(level.hud.key_label("MOVE") == level.hud.tr("PAD_MOVE"), "fixed stick label")
+	_press(KEY_SPACE, JOY_BUTTON_RIGHT_STICK, false, true)
+	await _stop()
+	Bindings.reset()
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_MIDDLE
+	Bindings.bind(&"jump", Bindings.Device.MOUSE, mouse)
+	await _start(65, 0)
+	_mouse(MOUSE_BUTTON_MIDDLE, 180, 90, true)
+	await physics_frame
+	check(level.hero.velocity.y < 0 and level.hud.key_label("JUMP") == "M3", "remapped mouse jump")
+	_mouse(MOUSE_BUTTON_MIDDLE, 180, 90, false)
+	await _stop()
+	Bindings.reset()

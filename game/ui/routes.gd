@@ -3,6 +3,7 @@ extends Node2D
 const Type = preload("res://ui/pixel_type.gd")
 const Rune = preload("res://art/resonance.gd")
 const Journey = preload("res://run/journey.gd")
+const Bells = preload("res://run/bells.gd")
 const INK := Color("070e20ee")
 const GOLD := Color("ffc361")
 const ICE := Color("74f5df")
@@ -22,10 +23,11 @@ var overflows := []
 
 func rect(i: int) -> Rect2:
 	match host.page:
+		"ARM": return Rect2(15,35+i*22,290,20)
 		"LOBBY": return Rect2(19,38+i*21,128,19)
 		"ROUTE": return Rect2((89 if host.choices.size() == 1 else 12 + 153*i),42,143,79)
 		"REWARD": return Rect2(28,41+(4-host.choices.size())*10+i*21,264,19)
-		"BOOK","RESULT","RECORDS":
+		"BOOK","RESULT","RECORDS","RING":
 			return Rect2(160-48*host.choices.size()+i*96,134,94,20)
 	return Rect2(31+i*131,98,127,23)
 
@@ -107,6 +109,8 @@ func _draw() -> void:
 	if host.page in ["ROUTE","REWARD","CROSS","FALLEN"]:
 		_banner(r)
 	match host.page:
+		"ARM": _arm(trip)
+		"RING": _ring(trip)
 		"LOBBY": _lobby(trip)
 		"ROUTE": _route(trip)
 		"REWARD": _reward()
@@ -121,9 +125,17 @@ func _draw() -> void:
 				_caption(tr("RUN_TITLE"))
 				_write(tr("OVERWRITE"),160,66,RED)
 			elif host.page == "CROSS":
-				_write(tr("CROSS"),160,55,ICE)
-				_write(tr("PATH_FINAL" if r.stage == Journey.LAST else "PATH_HELP"),160,74,IVORY,267)
-				_write(tr("PATH_TIP"),160,136,GOLD)
+				var award := tr("PATH_SCORE") if trip.gift() == -1 else tr("TAKE_MOVE") % tr("RUSH" if trip.gift() == 0 else "QUAKE")
+				_write(tr("QUEST") + "   " + award,160,55,ICE,264)
+				for i in 3:
+					var take: bool = trip.pattern() & (1<<i) != 0
+					_write(tr("PATH_TAKE" if take else "PATH_LEAVE"),93 + i*67,74,GOLD if take else IVORY)
+				var tip := "PATH_FINAL" if r.stage == Journey.LAST else "PATH_HELP"
+				if r.bell == 8:
+					tip = "TRAIL_LIMIT"
+				draw_rect(Rect2(13,126,294,32),INK)
+				_write(tr("PATH_TIP"),160,128,IVORY)
+				_write(tr(tip),160,142,GOLD)
 			elif host.page == "FALLEN":
 				_write(tr("FALLEN"),160,55,RED)
 				_write(tr("BOSS_PAY") if r.stage == Journey.LAST else tr("LIVES") % r.lives,160,74,GOLD)
@@ -138,6 +150,8 @@ func _lobby(trip: Journey) -> void:
 	var code: int = host.choice_code(action)
 	_write(tr("SEED") % code,230,45,GOLD,135)
 	var tier: int = trip.run.tier if action == "RESUME" else host.tier
+	if action == "RUN_LAST":
+		tier = trip.profile.last_tier
 	_write(tr("LEVEL") % tier,230,64,ICE)
 	for i in Journey.TIERS:
 		var ink := GOLD if i <= tier else FRAME if i <= trip.profile.unlocked else Color("25273a")
@@ -150,17 +164,17 @@ func _lobby(trip: Journey) -> void:
 		_write(tr("RUN_FOES") % (trip.run.stage+1),230,100,IVORY)
 		_write(tr("RUN_HP") % trip.run.hp,230,118,ICE)
 	else:
-		_write(tr("ARENA_0"),230,100,IVORY,140)
-		_write(tr("RUN_FOES") % 1,230,118,ICE)
+		_write(tr("BELLS_DONE") % Bells.count_seals(trip.profile.marks),230,100,IVORY,140)
+		_write(tr("T"+str(trip.profile.last_bell)) if action == "RUN_LAST" else tr("ARENA_0"),230,118,ICE)
 
 
 func _route(trip: Journey) -> void:
 	for i in host.choices.size():
 		var b := rect(i)
 		var hot: bool = i == host.cursor
-		var spec := trip.opponent(i == 1)
+		var spec := trip.opponent(host.choices[i] == "RISK")
 		var x := int(b.get_center().x)
-		var ink := ICE if i == 0 and spec.style != 2 else RED
+		var ink := ICE if not spec.elite and spec.style != 2 else RED
 		_box(b,hot,ink)
 		_write(tr(host.choices[i]),x,48,ink,132)
 		for d in [-1,1]:
@@ -170,9 +184,18 @@ func _route(trip: Journey) -> void:
 		_write(tr("OPEN") % tr("QUAKE" if spec.opening else "RUSH"),x,100,GOLD,135)
 	draw_rect(Rect2(9,125,302,32), INK)
 	var text := "BOSS_PAY" if trip.run.stage == Journey.LAST else "SAFE_PAY" if host.cursor == 0 else "HARD_PAY"
+	if trip.run.stage < Journey.LAST:
+		if trip.run.bell == 4:
+			text = "SAFE_RUN"
+		elif trip.run.bell == 7:
+			text = "SOLO_RUN"
 	_write(tr(text),160,127,GOLD,296)
 	var hint: String = ["FLOW", "STOW", "ARMOR"][trip.run.stage % 3]
-	_write(tr(hint) if trip.run.stage < 3 else tr(Journey.SIGILS[trip.sigil()]),160,143,IVORY,296)
+	if trip.run.bell == 0:
+		_write(tr(hint) if trip.run.stage < 3 else tr(Journey.SIGILS[trip.sigil()]),160,143,IVORY,296)
+	else:
+		var goal := tr("TARGET") % [Bells.progress(trip.run),Bells.TARGET[trip.run.bell]]
+		_write(tr("T"+str(trip.run.bell))+"    "+goal,160,143,IVORY,296)
 
 
 func _reward() -> void:
@@ -184,15 +207,19 @@ func _reward() -> void:
 		_box(b,hot,tone)
 		var y := int(b.position.y)+4
 		_icon(id if id >= 0 else 7,Vector2(40,y+5),tone)
-		_write(tr("R"+str(id) if id >= 0 else "HEAL"),78,y,tone,64)
-		_write(tr("D"+str(id) if id >= 0 else "HEAL_DESC"),198,y,IVORY,182)
+		if id < -1:
+			_write(tr("RUSH" if id == -2 else "QUAKE"),78,y,tone)
+			_write(tr("GAIN_MOVE"),198,y,IVORY)
+		else:
+			_write(tr("R"+str(id) if id >= 0 else "HEAL"),78,y,tone,64)
+			_write(tr("D"+str(id) if id >= 0 else "HEAL_DESC"),198,y,IVORY,182)
 	draw_rect(Rect2(18,129,284,27),INK)
 	_write(tr("REWARD"),160,130,GOLD)
 	_write(tr(Journey.SIGILS[host.trip.sigil()]),160,144,QUIET,274)
 
 
 func _result(result: Dictionary) -> void:
-	_caption(tr("FINISH" if result.victory else "FALLEN"))
+	_caption(tr(("STAMP" if result.first else "FINISH") if result.rang else "SEAL_MISS" if result.victory else "FALLEN"))
 	_box(Rect2(19,35,282,91))
 	_write(tr("SEED") % result.seed + "   " + tr("LEVEL") % result.tier,160,41,ICE)
 	_write(tr("SCORE_RUN") % [result.score,result.stars],160,58,GOLD)
@@ -201,6 +228,9 @@ func _result(result: Dictionary) -> void:
 		_icon(result.items[i],Vector2(159 - (result.items.size()-1)*10 + i*20,97),GOLD,2)
 	if result.unlocked:
 		_write(tr("GAIN") % (result.tier+1),160,111,ICE)
+	else:
+		var goal := tr("TARGET") % [Bells.progress(result,result.victory),Bells.TARGET[result.bell]]
+		_write(tr("T"+str(result.bell))+"   "+tr("O"+str(result.oath))+"   "+goal,160,111,ICE,278)
 	_options()
 
 
@@ -230,4 +260,66 @@ func _archive(p: Dictionary) -> void:
 		var known: bool = (p.catalog & (1 << host.book)) != 0
 		_write(tr("R"+str(host.book)),160,78,GOLD)
 		_write(tr("D"+str(host.book) if known else "UNKNOWN"),160,102,IVORY)
+	_options()
+
+
+func _arm(trip: Journey) -> void:
+	var bell: int = host.bell
+	var chosen: int = host.cursor if host.cursor < 3 else host.oath
+	_caption(tr("OATH")+"   "+tr("LEVEL") % host.tier+"   "+tr("SEED") % host.code)
+	for i in 4:
+		var b := rect(i)
+		var hot: bool = i == host.cursor
+		var tone := GOLD if hot else IVORY
+		_box(b,hot)
+		var y := int(b.position.y)+5
+		if i == 3:
+			_write(tr("BELLS")+"   "+tr("BELL_NO") % bell_number(bell)+"   "+tr("T"+str(bell)),160,y,ICE,272)
+		else:
+			_icon([4,6,2][i],Vector2(28,y+5),tone)
+			_write(tr("O"+str(i)),66,y,tone,62)
+			_write(tr("OD"+str(i)),199,y,IVORY,190)
+			if trip.profile.marks & Bells.medal(bell,i):
+				Rune.star(self,Vector2(295,y+5),3,ICE)
+	draw_rect(Rect2(14,124,292,33),INK)
+	var help := tr("OH"+str(chosen)) if host.cursor < 3 else tr("Q"+str(bell))
+	_write(help,160,126,GOLD,285)
+	_write(tr(Journey.SIGILS[host.code % 4]),160,142,IVORY,285)
+
+
+func bell_number(id: int) -> int:
+	return id + 1
+
+
+func _ring(trip: Journey) -> void:
+	var id: int = host.book
+	var marks: int = trip.profile.marks
+	_caption(tr("BELLS") + "    " + tr("BELLS_DONE") % Bells.count_seals(marks))
+	_box(Rect2(12,34,296,94))
+	for i in 12:
+		var x := 28+i*24
+		var y := 44
+		var lit := (marks & (7 << (i*3))) != 0
+		var body := GOLD if i == id else ICE if lit else FRAME
+		if i == id:
+			_box(Rect2(x-10,y-7,21,29),true)
+		draw_rect(Rect2(x-1,y-3,3,3),body)
+		for j in 9:
+			var half := mini(6,3 + int(j/3.0))
+			draw_rect(Rect2(x-half,y+j,half*2+1,1),body)
+			draw_rect(Rect2(x-half+1,y+j,2,1),body.lightened(0.35))
+		draw_rect(Rect2(x-7,y+9,15,2),body)
+		draw_rect(Rect2(x-1,y+11,3,2),body)
+		for oath in 3:
+			var filled := (marks & Bells.medal(i,oath)) != 0
+			draw_rect(Rect2(x-6+oath*5,y+16,3,3),GOLD if filled else FRAME)
+	_write(tr("BELL_NO")%bell_number(id)+"   "+tr("T"+str(id)),160,70,GOLD)
+	_write(tr("Q"+str(id)),160,85,IVORY,280)
+	_write(tr("M"+str(id)),160,99,QUIET,280)
+	if id == 11 and trip.profile.unlocked < 4:
+		_write(tr("TIER4"),160,114,RED)
+	else:
+		for i in 3:
+			var filled := (marks & Bells.medal(id,i)) != 0
+			_write(tr("O"+str(i)),73+87*i,114,ICE if filled else QUIET)
 	_options()

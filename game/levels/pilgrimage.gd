@@ -10,6 +10,10 @@ signal abandoned
 
 var layout_seed := 0
 var region := 0
+# Optional contract. Bit zero is the first fork. Zero preserves free exploration.
+var target_mask := 0
+var gift := 0
+var matched := false
 var layout: Layout
 var collected: Array[bool] = [false, false, false]
 var falls := 0
@@ -32,10 +36,10 @@ var _pointer_x := 0.0
 
 func _ready() -> void:
 	Words.install()
-	var cfg := ConfigFile.new()
-	if cfg.load(Words.SETTINGS) == OK:
-		sound.volume = clampi(int(cfg.get_value("duel", "sound", 1)), 0, 2)
+	sound.volume = Words.preferences().sound
 	region = clampi(region, 0, 2)
+	if target_mask < 1 or target_mask > 6:
+		target_mask = 0
 	layout = Layout.new(layout_seed, region)
 	for floor_rect in layout.floors:
 		_block(floor_rect)
@@ -53,7 +57,7 @@ func _ready() -> void:
 	camera.snap_home()
 	camera.make_current()
 	landscape.build(layout, region, collected)
-	hud.setup(layout, region, collected)
+	hud.setup(layout, region, collected, target_mask, gift)
 	Input.joy_connection_changed.connect(_connection)
 
 
@@ -137,6 +141,9 @@ func _physics_process(delta: float) -> void:
 	if finished:
 		if _chime > 0:
 			_chime -= 1
+			if matched and _chime == CHIME_TICKS - 7:
+				sound.play("cue", 1.23)
+				landscape.burst(Vector2(Layout.BELL) - Vector2(0, 49))
 			if _chime == 0:
 				completed.emit(collected.count(true))
 		return
@@ -152,7 +159,7 @@ func _physics_process(delta: float) -> void:
 			_visit()
 	camera.follow(hero.position.x, hero.velocity.x, Layout.WIDTH, delta)
 	landscape.scroll = int(camera.position.x) - 160
-	hud.sync(hero.position, _return_notice > 0, finished)
+	hud.sync(hero.position, _return_notice > 0, finished, matched)
 	_return_notice = maxi(0, _return_notice - 1)
 
 
@@ -175,6 +182,11 @@ func _visit() -> void:
 	if hero.is_on_floor() and absf(pos.y - Layout.FLOOR) < 1:
 		if absf(pos.x - Layout.BELL.x) <= 16:
 			finished = true
+			var actual := 0
+			for i in collected.size():
+				if collected[i]:
+					actual |= 1 << i
+			matched = target_mask != 0 and actual == target_mask
 			_chime = CHIME_TICKS
 			landscape.ring()
 			sound.play("capture", 1.48)

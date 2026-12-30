@@ -1,6 +1,7 @@
 extends Node2D
 ## Screen coordinator. Re-entering a battle always starts at its saved doorway.
 const Journey = preload("res://run/journey.gd")
+const Bells = preload("res://run/bells.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const Encounter = preload("res://run/encounter.gd")
 const Words = preload("res://ui/words.gd")
@@ -15,6 +16,9 @@ var code := 0
 var fresh := 0
 var daily := 0
 var book := 0
+var oath := 0
+var bell := 0
+var inspecting := false
 var lock := 0
 var pad := false
 var nav := preload("res://ui/navigation.gd").new()
@@ -26,9 +30,7 @@ func _ready() -> void:
 	var bindings = preload("res://run/bindings.gd")
 	if not bindings.installed:
 		bindings.install("" if trip else "user://bindings")
-	var cfg := ConfigFile.new()
-	if cfg.load(Words.SETTINGS) == OK:
-		$Sound.volume = clampi(int(cfg.get_value("duel","sound",1)),0,2)
+	$Sound.volume = Words.preferences().sound
 	pad = not Input.get_connected_joypads().is_empty()
 	if not trip:
 		trip = Journey.new()
@@ -44,20 +46,29 @@ func _ready() -> void:
 	records = false
 
 
-func _process(_dt: float) -> void:
+func _physics_process(_dt: float) -> void:
 	lock = maxi(0,lock-1)
 
 
 func _show(where: String) -> void:
+	nav = preload("res://ui/navigation.gd").new()
 	page = where
 	choices = []
 	cursor = 0
-	lock = 3
+	# A cold renderer can draw one frame across several input ticks.
+	# The lobby accepts its first command immediately.
+	lock = 0 if where == "LOBBY" else 2
 	$World.visible = true
 	$World.set_process(true)
 	ui.visible = true
 	var r := trip.run
 	match where:
+		"ARM":
+			choices = ["O0","O1","O2","BELLS"]
+			cursor = oath
+		"RING":
+			choices = ["PREV","BACK" if inspecting else "CONFIRM","NEXT"]
+			cursor = 1
 		"BROKEN": choices = ["BACK","ERASE"]
 		"LOBBY":
 			if not r.is_empty():
@@ -72,23 +83,25 @@ func _show(where: String) -> void:
 		"ROUTE":
 			$World.set_theme_index(trip.region())
 			choices = ["ENEMY_2"] if r.stage == Journey.LAST else ["CALM","RISK"]
+			if r.bell == 4 and r.stage < Journey.LAST:
+				choices = ["RISK"]
 		"REWARD":
 			$Sound.play("capture",1.16)
 			choices = trip.offers()
-			if r.hp < Journey.MAX_HP:
+			if r.hp < Bells.life_cap(r.bell) or r.bell == 7:
 				choices.append(-1)
 		"CROSS": choices = ["PATH_GO","SKIP"]
 		"FALLEN": choices = ["AGAIN","END_RUN"]
 		"RESULT":
 			$Sound.play("capture" if trip.result.victory else "break")
 			choices = ["RUN_NEW", "RUN_LAST", "HOME"]
-		"RECORDS": choices = ["BOOK","HOME"]
+		"RECORDS": choices = ["BOOK","BELLS","HOME"]
 		"BOOK": choices = ["PREV","NEXT","BACK"]
 	ui.queue_redraw()
 
 
 func _start() -> void:
-	trip.begin(code,tier)
+	trip.begin(code,tier,oath,bell)
 	_advance()
 
 
@@ -119,21 +132,26 @@ func _advance() -> void:
 		chamber = scene.instantiate()
 		chamber.layout_seed = trip.roll(39)
 		chamber.region = trip.region() - 1
+		chamber.target_mask = trip.pattern()
+		chamber.gift = trip.gift()
 		chamber.completed.connect(_arrive, CONNECT_DEFERRED)
 		chamber.abandoned.connect(_home, CONNECT_DEFERRED)
 	add_child(chamber)
 
 
 func _settle(victory: bool) -> void:
+	$Sound.volume = chamber.sound.volume
+	pad = chamber.hud.pad
 	if victory:
 		var stored = chamber.fighter.stored
-		trip.win(chamber.fighter.health, stored.kind if stored else -1, chamber.perfects, chamber.counters)
+		trip.win(chamber.fighter.health, stored.kind if stored else -1, chamber.perfects,
+			chamber.counters, chamber.finishers, chamber.injuries == 0)
 	else:
 		trip.lose()
 
 
 func _arrive(stars: int) -> void:
-	trip.arrive(stars)
+	trip.arrive(stars, chamber != null and chamber.matched)
 	_advance()
 
 
@@ -142,9 +160,13 @@ func _home() -> void:
 
 
 func _back() -> void:
-	if page == "BOOK":
+	if page == "RING":
+		_show("RECORDS" if inspecting else "ARM")
+	elif page == "BOOK":
 		_show("RECORDS")
 	elif page == "OVERWRITE":
+		_show("ARM")
+	elif page == "ARM":
 		_show("LOBBY")
 	else:
 		_home()
@@ -181,6 +203,15 @@ func _activate() -> void:
 				_show("LOBBY")
 				return
 			code = choice_code(action)
+			bell = 0
+			oath = 0
+			if action == "RUN_LAST":
+				tier = trip.profile.last_tier
+				bell = trip.profile.last_bell
+				oath = trip.profile.last_oath
+			_show("ARM")
+		"O0","O1","O2":
+			oath = cursor
 			if trip.run.is_empty():
 				_start()
 			else:
@@ -205,8 +236,20 @@ func _activate() -> void:
 		"BOOK":
 			book = 0
 			_show("BOOK")
+		"BELLS":
+			inspecting = page == "RECORDS"
+			book = bell
+			_show("RING")
+		"CONFIRM":
+			if book != 11 or trip.profile.unlocked == 4:
+				bell = book
+				if bell == 11:
+					tier = 4
+				_show("ARM")
 		"NEXT","PREV":
 			book = posmod(book + (1 if action == "NEXT" else -1), 12)
+			if page == "RING":
+				cursor = 1
 			ui.queue_redraw()
 
 
@@ -253,10 +296,12 @@ func _input(event: InputEvent) -> void:
 	else:
 		var vertical := int(event.is_action_pressed(&"ui_down")) - int(event.is_action_pressed(&"ui_up"))
 		var horizontal := int(event.is_action_pressed(&"ui_right")) - int(event.is_action_pressed(&"ui_left"))
-		if horizontal and page == "LOBBY":
+		if horizontal and page == "LOBBY" and choices[cursor] not in ["RESUME","RUN_LAST"]:
 			_level(horizontal)
-		elif horizontal and page == "BOOK":
+		elif horizontal and page in ["BOOK","RING"]:
 			book = posmod(book + horizontal,12)
+			if page == "RING":
+				cursor = 1
 			ui.queue_redraw()
 		elif vertical or horizontal:
 			_select(posmod(cursor + vertical + horizontal,choices.size()))

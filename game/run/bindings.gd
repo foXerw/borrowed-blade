@@ -20,6 +20,7 @@ static var installed := false
 static var problem: Error = OK
 static var recovered := false
 static var _store: Store
+static var _expected_generation := 0
 static var _codes: Array = DEFAULTS.duplicate(true)
 
 
@@ -32,6 +33,7 @@ static func install(prefix := "user://bindings") -> Error:
 			InputMap.action_add_event(action, fallback)
 	_store = null if prefix.is_empty() else Store.new(prefix, _valid)
 	var state := _store.read_snapshot() if _store else {}
+	_expected_generation = _store.generation if _store else 0
 	problem = _store.last_error if _store else OK
 	recovered = _store != null and _store.recovered
 	_apply(state.get("codes", DEFAULTS))
@@ -132,18 +134,20 @@ static func bind(action: StringName, device: int, event: InputEvent) -> String:
 		next[device][previous] = next[device][row]
 	next[device][row] = code
 	# Persist before replacing live inputs so a failed write leaves the usable map intact.
-	problem = _store.write({"version": 1, "codes": next}) if _store else OK
+	problem = _store.write({"version": 1, "codes": next}, _expected_generation) if _store else OK
 	if problem != OK:
 		return "SAVE_FAILED"
+	_expected_generation = _store.generation if _store else 0
 	_apply(next)
 	recovered = false
 	return "BIND_CONFLICT" if swap else "BIND_SAVED"
 
 
 static func reset() -> String:
-	problem = _store.clear() if _store else OK
+	problem = _store.clear(_expected_generation) if _store else OK
 	if problem != OK:
 		return "SAVE_FAILED"
+	_expected_generation = 0
 	_apply(DEFAULTS)
 	recovered = false
 	return "BIND_SAVED"

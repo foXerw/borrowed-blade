@@ -1,6 +1,49 @@
 extends RefCounted
 ## Text keys shared by HUD, controls and the debug overlay.
 const STRINGS := {
+	"BELLS":["十二晨钟","TWELVE BELLS"], "OATH":["选择战技","CHOOSE TECHNIQUE"],
+	"O0":["标准","CLASSIC"], "O1":["追锋","GALE"], "O2":["静钟","STILL BELL"],
+	"OD0":["自由闪避  三连斩","DASH AND CHAIN THREE CUTS"],
+	"OD1":["闪避中斩击  回身追斩","SLASH MID DASH FOR CUT TWO"],
+	"OD2":["无方向闪避  原地借招","DASH IN PLACE TO PARRY"],
+	"OH0":["金光时闪避借招  反击破甲","DASH ON GOLD TO BORROW   CAST BREAKS ARMOR"],
+	"OH1":["起刀失去无敌  挥空不能连斩","LOSE GUARD   A MISS ENDS THE CHAIN"],
+	"OH2":["精准立刻可反击  早按受伤","IMMEDIATE CAST   EARLY TAKES DAMAGE"],
+	"QUEST":["守灯约定","BEACON PACT"], "TAKE_MOVE":["获得%s","GAIN %s"],
+	"BELLS_DONE":["印记 %d / 36","SEALS %d / 36"],
+	"TARGET":["目标 %d / %d","GOAL %d / %d"],
+	"STAMP":["晨钟已响  获得印记","BELL RESTORED   SEAL EARNED"],
+	"SEAL_MISS":["胜利  未完成目标","VICTORY   GOAL MISSED"],
+	"NO_BELLS":["未完成","NOT CLEARED"], "BELL_NO":["第%d钟","BELL %d"],
+	"TIER4":["难度4开启","REQUIRES TIER 4"],
+	"T0":["初光","FIRST LIGHT"], "Q0":["战胜赫铎","DEFEAT HEDOR"],
+	"M0":["精准闪避  借招反击","DODGE ON GOLD TO STEAL A MOVE"],
+	"T1":["断钢","STEEL"], "Q1":["第三刀命中8次  通关","LAND 8 FINISHERS AND WIN"],
+	"M1":["第三刀+8  反击-10","FINISHER +8   CAST -10"],
+	"T2":["回声","ECHO"], "Q2":["反击命中10次  通关","LAND 10 COUNTERS AND WIN"],
+	"M2":["反击+8  每刀-3","CAST +8   SLASH -3"],
+	"T3":["听风","WIND"], "Q3":["精准闪避12次  通关","12 PERFECT DODGES AND WIN"],
+	"M3":["精准窗口+2帧  敌出手加速","WINDOW +2F   FASTER FOES"],
+	"T4":["铁冠","IRON CROWN"], "Q4":["6场险路  通关","WIN ALL 6 ELITE FIGHTS AND CLEAR"],
+	"M4":["全程险路  胜利回血4","ELITES ONLY   HEAL 4 AFTER EACH"],
+	"T5":["拾星","STARFALL"], "Q5":["拾取9颗星  通关","COLLECT 9 STARS AND WIN"],
+	"M5":["上路拾星  每星回血6","HIGH ROUTE   HEAL 6 PER STAR"],
+	"T6":["守灯","KEEPER"], "Q6":["完成3次守灯约定  通关","COMPLETE ALL 3 BEACON PACTS AND WIN"],
+	"M6":["按指定路线拾星  获得借招","MATCH THE STAR PATTERN FOR A MOVE"],
+	"T7":["孤刃","LONE EDGE"], "Q7":["无护符通关","WIN WITH NO CHARMS"],
+	"M7":["胜利可选择借招或回血","WIN TO CHOOSE A MOVE OR HEAL"],
+	"T8":["血月","ECLIPSE"], "Q8":["血量上限50  通关","WIN WITH ONLY 50 MAX HP"],
+	"M8":["每刀伤害+4","SLASH DAMAGE +4"],
+	"T9":["归来","HOMECOMING"], "Q9":["不重来通关","WIN WITHOUT RETRYING"],
+	"M9":["无招时自动获得敌人起手招","EMPTY SLOT GAINS THE OPENING MOVE"],
+	"T10":["无瑕","FLAWLESS"], "Q10":["至少5场无伤  通关","WIN 5 FIGHTS UNHURT AND CLEAR"],
+	"M10":["敌人血量下降  伤害+6","FOES HAVE LESS HP AND DEAL +6"],
+	"T11":["终曲","FINALE"], "Q11":["难度4  至少3场险路  通关","TIER 4   WIN 3 ELITE FIGHTS AND CLEAR"],
+	"M11":["敌人连招加速","FASTER ENEMY CHAINS"],
+	"HOLD":["保留借招","KEEP MOVE"], "GAIN_MOVE":["获得借招","TAKE MOVE"],
+	"SAFE_RUN":["胜利回血4  护符3选1","HEAL 4   PICK 1 OF 3"],
+	"SOLO_RUN":["胜利后补给或借招","WIN TO HEAL OR TAKE A MOVE"],
+	"TRAIL_LIMIT":["回血8  每星+6  血上限50","HEAL 8 + 6 PER STAR   MAX 50 HP"],
 	"BAD_SAVE": ["存档已损坏", "DAMAGED SAVE"],
 	"RESCUE": ["保留旧档并新建存档", "COPY DAMAGED FILES AND START FRESH"],
 	"ERASE": ["新建存档", "NEW SAVE"],
@@ -144,6 +187,24 @@ static var installed := false
 const SETTINGS := "user://m2.cfg"
 
 
+static func preferences(cfg: ConfigFile = null) -> Dictionary:
+	# Individual values can be malformed even when the config file parses.
+	if cfg == null:
+		cfg = ConfigFile.new()
+		if cfg.load(SETTINGS) != OK:
+			cfg.clear()
+	var sound = cfg.get_value("duel", "sound", 1)
+	var shake = cfg.get_value("duel", "shake", 1)
+	var assist = cfg.get_value("duel", "assist", true)
+	var lang = cfg.get_value("duel", "lang", "zh_CN")
+	return {
+		"sound": clampi(sound, 0, 2) if sound is int else 1,
+		"shake": clampi(shake, 0, 2) if shake is int else 1,
+		"assist": assist if assist is bool else true,
+		"lang": "en" if lang is String and lang == "en" else "zh_CN",
+	}
+
+
 static func install(persist := true) -> void:
 	if installed:
 		return
@@ -154,9 +215,7 @@ static func install(persist := true) -> void:
 		for key in STRINGS:
 			locale.add_message(key, STRINGS[key][i])
 		TranslationServer.add_translation(locale)
-	var cfg := ConfigFile.new()
-	var en: bool = persist and cfg.load(SETTINGS) == OK and cfg.get_value("duel", "lang", "zh_CN") == "en"
-	TranslationServer.set_locale("en" if en else "zh_CN")
+	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 
 
 static func toggle_locale(persist := true) -> void:
