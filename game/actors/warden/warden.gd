@@ -3,11 +3,13 @@ const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
 const Pattern = preload("res://actors/warden/pattern.gd")
+const Keeper = preload("res://actors/warden/keeper.gd")
 enum Drill { ALTERNATE, RUSH, QUAKE }
-enum Mode { WATCH, CHASE, TELL, LUNGE, REST, STUN, DEAD }
+enum Mode { WATCH, CHASE, TELL, LUNGE, REST, STUN, DEAD, CROWN }
 
 signal warn
 signal swing
+signal phase_changed
 var rules: Rules
 var state := Mode.WATCH
 var frame := 0
@@ -21,10 +23,16 @@ var _origin := 0.0
 var drill := Drill.ALTERNATE
 var technique: EchoMove
 var pattern: Pattern
+var keeper: Keeper
+var phase := 1
 var _next_quake := false
+var _player_x := 0.0
 
 
 func reset(book: Rules, at: Vector2, wait_for_input: bool) -> void:
+	keeper = null
+	phase = 1
+	_player_x = at.x
 	if pattern != null:
 		pattern = null
 		_set_livery(0)
@@ -45,6 +53,8 @@ func configure(style: int, elite: bool, opening: int, tier: int) -> void:
 	pattern = Pattern.new(style, elite, tier)
 	_next_quake = opening == EchoMove.Kind.QUAKE
 	technique = rules.quake if _next_quake else rules.rush
+	phase = 1
+	keeper = Keeper.new(rules, technique, position.y) if pattern.style == Pattern.Style.BELL else null
 	_set_livery(pattern.style)
 	queue_redraw()
 
@@ -55,18 +65,27 @@ func _set_livery(style: int) -> void:
 		art.set_variant(style)
 
 
+func _pending() -> EchoMove:
+	if keeper != null:
+		return keeper.next
+	return rules.quake if _next_quake else rules.rush
+
+
 func enter(next: Mode) -> void:
 	state = next
 	frame = 0
 	if next == Mode.TELL:
-		technique = rules.quake if _next_quake else rules.rush
-		_origin = position.x
+		technique = _pending()
+		_origin = roundf(_player_x) if technique.pillar() else position.x
 		spent = false
 		warn.emit()
 	elif next == Mode.LUNGE:
 		if pattern != null:
 			pattern.on_swing(technique.radial(), health, rules.foe_hp)
-			_next_quake = not technique.radial()
+			if keeper != null:
+				pattern.link_ready = keeper.advance(phase)
+			else:
+				_next_quake = not technique.radial()
 		elif drill == Drill.ALTERNATE:
 			_next_quake = not _next_quake
 		swing.emit()
@@ -76,7 +95,8 @@ func enter(next: Mode) -> void:
 func step(dt: float, target: Vector2) -> void:
 	frame += 1
 	flash = maxi(0, flash - 1)
-	var dx := target.x - position.x
+	_player_x = target.x
+	var dx := _player_x - position.x
 	match state:
 		Mode.CHASE:
 			facing = 1 if dx > 0 else -1
@@ -84,8 +104,8 @@ func step(dt: float, target: Vector2) -> void:
 			var speed := 45.0 if gap > (50 if _next_quake else 34) else 0.0
 			if pattern != null:
 				var room := position.x - 23 if facing > 0 else 297 - position.x
-				var reach := rules.quake.threat_px if _next_quake else rules.rush.threat_px
-				speed = pattern.approach(frame, gap, room, reach, _next_quake)
+				var move := _pending()
+				speed = 0.0 if move.pillar() else pattern.approach(frame, gap, room, move.threat_px, move.radial())
 			if speed == 0.0:
 				enter(Mode.TELL)
 			else:
@@ -94,14 +114,21 @@ func step(dt: float, target: Vector2) -> void:
 			if frame >= technique.tell_ticks:
 				enter(Mode.LUNGE)
 		Mode.LUNGE:
-			if not technique.radial() and frame < 6:
+			if technique.kind == EchoMove.Kind.RUSH and frame < 6:
 				position.x += facing * 3.0
 			if frame >= Pattern.ACTIVE_TICKS:
 				enter(Mode.REST)
 		Mode.REST:
 			if frame >= rest_ticks():
-				if pattern != null:
+				if keeper != null:
+					pattern.second_strike = pattern.link_ready
+					pattern.link_ready = false
+				elif pattern != null:
 					_next_quake = pattern.select_quake(absf(dx), technique.radial())
+				enter(Mode.CHASE)
+		Mode.CROWN:
+			position.x = keeper.retreat(frame)
+			if frame >= Keeper.RISE_TICKS:
 				enter(Mode.CHASE)
 		Mode.STUN, Mode.DEAD:
 			position.x += push * dt
@@ -115,8 +142,10 @@ func step(dt: float, target: Vector2) -> void:
 func rest_ticks() -> int:
 	if pattern == null:
 		return rules.recover
-	var tell := rules.quake.tell_ticks if _next_quake else rules.rush.tell_ticks
-	return pattern.recovery(rules.recover, rules.recharge, tell, rules.perfect_ticks)
+	var rest := pattern.recovery(rules.recover, rules.recharge, _pending().tell_ticks, rules.perfect_ticks)
+	if keeper != null and pattern.tier < 2:
+		rest += 4 if pattern.link_ready else 8
+	return rest
 
 
 func hurt_box() -> Rect2:
@@ -125,6 +154,8 @@ func hurt_box() -> Rect2:
 
 func danger() -> Rect2:
 	var reach := technique.threat_px
+	if technique.pillar():
+		return EchoMove.column(Vector2(_origin, position.y), reach)
 	if technique.radial():
 		return Rect2(_origin - reach, position.y - 17, 2 * reach, 17)
 	var left := _origin - (reach if facing < 0 else 3)
@@ -140,6 +171,8 @@ func gold() -> bool:
 
 
 func armored() -> bool:
+	if state == Mode.CROWN or (state == Mode.TELL and technique.pillar()):
+		return true
 	if pattern != null and pattern.plate:
 		return true
 	return (state == Mode.TELL and frame >= technique.tell_ticks - 8) or state == Mode.LUNGE
@@ -149,6 +182,16 @@ func take_hit(move: Strike, direction: int, breaks_guard := false) -> int:
 	var dealt := mini(health, move.damage)
 	health -= dealt
 	flash = 4
+	if keeper != null and phase == 1 and health > 0 and 2 * health <= rules.foe_hp:
+		# The threshold blow counts in full and immediately disarms the live attack.
+		phase = 2
+		spent = true
+		push = 0.0
+		keeper.break_crown(position.x, direction)
+		pattern = Pattern.new(Pattern.Style.BELL, true, pattern.tier)
+		enter(Mode.CROWN)
+		phase_changed.emit()
+		return dealt
 	if health == 0 or breaks_guard or not armored():
 		push = direction * move.impulse
 		_stun = move.stagger

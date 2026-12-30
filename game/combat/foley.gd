@@ -3,7 +3,7 @@ extends Node
 const RATE := 24000
 const POOL := 8
 const TYPES := ["swipe", "strike", "heavy", "dash", "warn", "hurt", "break",
-	"cue", "capture", "release", "impact"]
+	"cue", "capture", "release", "impact", "bell"]
 static var _bank := {}
 var sounds := _bank
 var voices: Array[AudioStreamPlayer] = []
@@ -40,7 +40,7 @@ func stop() -> void:
 func _render(key: String) -> AudioStreamWAV:
 	var duration: float = {"dash": 0.21, "swipe": 0.14, "strike": 0.15, "heavy": 0.29,
 			"warn": 0.26, "hurt": 0.19, "break": 0.46, "cue": 0.14,
-			"capture": 0.38, "release": 0.21, "impact": 0.40}[key]
+			"capture": 0.38, "release": 0.21, "impact": 0.40, "bell":0.87}[key]
 	var random := RandomNumberGenerator.new()
 	random.seed = key.hash()
 	var count := int(RATE * duration)
@@ -58,6 +58,11 @@ func _render(key: String) -> AudioStreamWAV:
 			var peak := exp(-42 * pow(phase - 0.34, 2))
 			out = (low * 1.7 + (noise - last) * 0.12) * peak
 			out += 0.17 * sin(TAU * (750 - 245 * phase) * t) * peak
+		elif key == "bell":
+			# Metal contact followed by the uneven resonances of a cracked bell.
+			out = (noise * 0.46 + low) * exp(-88*t)
+			out += (sin(t*1463) + sin(t*1454)) * 0.27 * exp(-4*t)
+			out += (0.23*sin(3213*t) + 0.19*sin(4907*t) + 0.13*sin(7927*t))*exp(-9*t)
 		elif key == "warn":
 			out = (sin(t * 4867) * 0.35 + sin(t * 9171) * 0.14 + low) * exp(-t * 14)
 		elif key == "cue":

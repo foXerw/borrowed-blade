@@ -143,6 +143,10 @@ func _cast(foe_x: float) -> void:
 	body.facing = _facing
 	mode = Mode.CAST
 	casting = stored
+	if casting.pillar():
+		# Lock the return stroke here, before startup. A moving enemy can leave it.
+		casting = stored.duplicate() as EchoMove
+		casting.target = Vector2(roundf(foe_x), stored.target.y)
 	stored = null
 	move = casting
 	connected = false
@@ -201,7 +205,7 @@ func step(dt: float, axis: float, held: bool, foe_x: float) -> void:
 			if frame == move.windup:
 				unleashed.emit(casting)
 			var advance := frame >= move.windup - 1 and frame < move.windup + move.active
-			if advance and not casting.radial() and frame % 2 == 0:
+			if advance and casting.kind == EchoMove.Kind.RUSH and frame % 2 == 0:
 				afterimage.emit(body.position, _facing)
 			_motion(dt, _facing * move.step_speed if advance else 0.0, "CAST")
 		Mode.HURT, Mode.DOWN:
@@ -244,6 +248,8 @@ func hit_box() -> Rect2:
 	if mode not in [Mode.CUT, Mode.CAST] or frame < move.windup or frame >= move.windup + move.active:
 		return Rect2()
 	var reach := move.reach
+	if mode == Mode.CAST and casting.pillar():
+		return EchoMove.column(casting.target, reach)
 	if mode == Mode.CAST and casting.radial():
 		var spread := casting.wave_radius(frame)
 		return Rect2(body.position - Vector2(spread, 27), Vector2(2 * spread, 27))

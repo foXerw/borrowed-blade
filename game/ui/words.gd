@@ -1,6 +1,9 @@
 extends RefCounted
 ## Text keys shared by HUD, controls and the debug overlay.
 const STRINGS := {
+	"PILLAR": ["光柱", "PILLAR"], "CROWN": ["破冠", "CROWN BREAK"],
+	"BOSS_NAME": ["守钟者  赫铎", "KEEPER HEDOR"],
+	"BOSS_HINT": ["紫光锁定后移动  金光可借", "LEAVE THE MARK OR DASH ON GOLD TO BORROW"],
 	"NO_SAVE": ["未存档", "UNSAVED"], "DAY": ["今日", "DAILY"],
 	"NO_HISTORY": ["新冒险", "NO RUNS YET"],
 	"STARTER": ["移动开战   %s 连斩   金光时按 %s", "MOVE    %s SLASH    GOLD FLASH %s"],

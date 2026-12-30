@@ -1,6 +1,7 @@
 extends Node2D
 ## All armor sets share the Warden's combat timing, telegraph and silhouette anchors.
 const Blade = preload("res://art/blade.gd")
+const Pillar = preload("res://art/pillar.gd")
 const Rune = preload("res://art/resonance.gd")
 const Cels = preload("res://art/actor_pixels.gd")
 const Warden = preload("res://actors/warden/warden.gd")
@@ -289,45 +290,57 @@ func box(x: int, y: int, w: int, h: int, col: String) -> void:
 	draw_rect(Rect2(x, y, w, h), Color(col))
 
 
+func _seal(progress: float) -> void:
+	var at := Vector2(0, -58 if actor.keeper else -54)
+	var tone := Rune.VIOLET if actor.technique.pillar() else Color("ff6950")
+	var ink := Rune.SUN if actor.gold() else tone
+	var radius := 10 + roundi((1.0 - progress) * 10)
+	draw_arc(at, radius, -PI / 2, TAU * progress - PI / 2, 42, ink, 1)
+	Rune.seal(self, at, actor.technique, ink)
+	if actor.gold():
+		draw_arc(at, 11, 0, TAU, 40, Rune.LIGHT, 2)
+		for edge in [-1, 1]:
+			Rune.star(self, at + Vector2(edge * 15, 0), 4, Rune.SUN)
+			box(edge * 23 - 4, int(at.y), 9, 1, "fff2a0")
+
+
 func _warning() -> void:
-	var mode := actor.state
+	if actor.state not in [Warden.Mode.TELL, Warden.Mode.LUNGE]:
+		return
 	var f := actor.frame
-	var charging := mode == Warden.Mode.TELL
-	var attacking := mode == Warden.Mode.LUNGE
+	var charging := actor.state == Warden.Mode.TELL
+	var k := clampf(float(f) / actor.technique.tell_ticks, 0, 1) if charging else 1.0
+	var zone := actor.danger()
+	zone.position -= actor.position
+	if charging:
+		_seal(k)
+	if actor.technique.pillar():
+		if charging:
+			Pillar.mark(self, zone, k, actor.gold())
+		else:
+			Pillar.burst(self, zone, f)
+		return
 	var dir := actor.facing
 	var radial := actor.technique.radial()
-	if charging or attacking:
-		var zone := actor.danger()
-		var x := roundi(zone.position.x - actor.position.x)
-		var w := int(zone.size.x)
-		var k := clampf(float(f) / actor.technique.tell_ticks, 0, 1) if charging else 1.0
-		var fill := roundi(w * k)
-		box(x, -2, w, 3, "9c283a")
-		var left := (x if dir > 0 else x + w - fill)
-		if radial:
-			left = x + int((w - fill) * 0.5)
-			box(x, -6, 2, 7, "ffe793")
-		box(left, -2, fill, 2, "ffeb84" if actor.gold() else "ff8331")
-		box(x if dir < 0 and not radial else x + w - 2, -6, 2, 7, "ffe793")
-		for i in range(5, w, 8):
-			box(x + i, -4, 2, 1, "f55640")
-		if charging:
-			var at := Vector2(0, -54)
-			var ink := Rune.SUN if actor.gold() else Color("ff6950")
-			var radius := 10 + roundi((1.0 - k) * 10)
-			draw_arc(at, radius, -PI / 2, TAU * k - PI / 2, 42, ink, 1)
-			Rune.seal(self, at, actor.technique, ink)
-			if actor.gold():
-				draw_arc(at, 11, 0, TAU, 40, Rune.LIGHT, 2)
-				for edge in [-1, 1]:
-					Rune.star(self, at + Vector2(edge * 15, 0), 4, Rune.SUN)
-					box(edge * 23 - 4, -54, 9, 1, "fff2a0")
-				box(x, -3, w, 1, "fff7bc")
-		elif radial:
-			for i in range(3, w, 7):
-				var h := maxi(1, 15 - (i * 11 % 7) - f * 2)
-				box(x + i, -h, 3, h, "fa4f23")
-				box(x + i, -h, 1, h, "ffe391")
+	var x := roundi(zone.position.x)
+	var w := int(zone.size.x)
+	var fill := roundi(w * k)
+	box(x, -2, w, 3, "9c283a")
+	var left := (x if dir > 0 else x + w - fill)
+	if radial:
+		left = x + int((w - fill) * 0.5)
+		box(x, -6, 2, 7, "ffe793")
+	box(left, -2, fill, 2, "ffeb84" if actor.gold() else "ff8331")
+	box(x if dir < 0 and not radial else x + w - 2, -6, 2, 7, "ffe793")
+	for i in range(5, w, 8):
+		box(x + i, -4, 2, 1, "f55640")
+	if actor.gold():
+		box(x, -3, w, 1, "fff7bc")
+	elif not charging and radial:
+		for i in range(3, w, 7):
+			var h := maxi(1, 15 - (i * 11 % 7) - f * 2)
+			box(x + i, -h, 3, h, "fa4f23")
+			box(x + i, -h, 1, h, "ffe391")
 
 
 func _anticipation() -> float:
@@ -355,10 +368,16 @@ func _neck() -> Vector2:
 			var feet := _stride()
 			return Vector2(-2 if _retreating() else 1, 1 - (feet.y + feet.w) * 0.5)
 		Warden.Mode.TELL:
+			if actor.technique.pillar():
+				return Vector2(-1, -2) * _anticipation()
 			var target := Vector2(0, -1) if actor.technique.radial() else Vector2(-4, 3)
 			return target * _anticipation() + Vector2(0, 1 if actor.gold() else 0)
 		Warden.Mode.LUNGE:
+			if actor.technique.pillar():
+				return Vector2(2, 3)
 			return Vector2(3, 5) if actor.technique.radial() else Vector2(6, 2 if f < 2 else 4)
+		Warden.Mode.CROWN:
+			return Vector2(-1, 4 if f < 10 else -2)
 		Warden.Mode.REST:
 			return Vector2(4, 4) * (1.0 - _recover())
 		Warden.Mode.STUN:
@@ -381,6 +400,8 @@ func _weapon(shift: int) -> Vector3:
 	var quake := actor.technique.radial()
 	match actor.state:
 		Warden.Mode.TELL:
+			if actor.technique.pillar():
+				return GRIP.lerp(Vector3(14, -26, -6), _anticipation())
 			# A sweep chambers behind the mask. A quake lifts vertically in front.
 			var ready := Vector3(17, -24, -73) if quake else Vector3(-13, -19, -129)
 			var raised := GRIP.lerp(ready, _anticipation())
@@ -388,14 +409,14 @@ func _weapon(shift: int) -> Vector3:
 				raised += Vector3(1, -2, -3)
 			return raised
 		Warden.Mode.LUNGE:
-			if quake:
+			if quake or actor.technique.pillar():
 				return Vector3(11, -12, 1)
 			var pose: Vector3 = SWEEP[mini(f, SWEEP.size() - 1)]
 			pose.x = minf(pose.x, _remaining_reach() - 26.0)
 			return pose
 		Warden.Mode.REST:
 			return Vector3(11, -12, 1).lerp(GRIP, _recover())
-		Warden.Mode.STUN, Warden.Mode.DEAD:
+		Warden.Mode.STUN, Warden.Mode.DEAD, Warden.Mode.CROWN:
 			return Vector3(8, -12, -2)
 	return GRIP + Vector3(0, shift, shift * 1.5)
 
@@ -425,12 +446,45 @@ func _draw_weapon(grip: Vector3, ink: Color) -> void:
 	draw_texture(_art.fist, p + Vector2(-4, -3), ink)
 
 
+func _eclipse(progress: float) -> void:
+	var center := Vector2(0, -24)
+	var radius := roundi(21 * progress)
+	if radius < 2:
+		return
+	draw_circle(center, radius, Color("3a164c78"))
+	draw_arc(center, radius, -PI, 0.0, 48, Color("e098ffb0"), 1)
+	for i in 9:
+		var angle := -PI + (i + 0.5) * PI / 9.0
+		var n := Vector2.from_angle(angle)
+		var point := center + n * radius
+		draw_line(point.round(), (point + n * (3 + (i % 2) * 3)).round(), Rune.VIOLET, 1)
+	if actor.state == Warden.Mode.CROWN:
+		for i in 13:
+			var n := Vector2.from_angle(TAU * i / 13.0)
+			var reach := 10 + actor.frame * 1.25 + (i * 11) % 8
+			var p := center + n * reach
+			if p.y < -4:
+				Rune.star(self, p, 1 + i % 3, Color(Rune.VIOLET, 1.0 - actor.frame / 40.0))
+
+
+func _crown(head: Vector2, progress: float, ink: Color) -> void:
+	var gap := roundi(progress * 3)
+	var at := head + Vector2(-13, -42 - gap)
+	draw_texture_rect_region(_crest, Rect2(at - Vector2(gap, 0), Vector2(13, 12)), Rect2(0, 0, 13, 12), ink)
+	draw_texture_rect_region(_crest, Rect2(at + Vector2(14 + gap, 0), Vector2(13, 12)), Rect2(14, 0, 13, 12), ink)
+	Rune.star(self, head + Vector2(0, -39 - gap), gap + 1, Rune.VIOLET)
+
+
 func _draw() -> void:
 	var mode := actor.state
 	var f := actor.frame
 	var dead := mode == Warden.Mode.DEAD
 	if actor.technique == null or (dead and f > 13):
 		return
+	var crown := 0.0
+	if actor.phase == 2 and not dead:
+		crown = smoothstep(0.0, 24.0, f) if mode == Warden.Mode.CROWN else 1.0
+		_eclipse(crown)
 	_warning()
 	draw_set_transform(Vector2.ZERO, 0, Vector2(actor.facing, 1))
 	var head := _neck().round()
@@ -445,7 +499,9 @@ func _draw() -> void:
 	if mode == Warden.Mode.CHASE:
 		feet = _stride()
 		slope = 0.12 if _retreating() else -0.08
-	elif mode == Warden.Mode.LUNGE:
+	elif mode == Warden.Mode.CROWN:
+		slope = -0.28
+	elif mode == Warden.Mode.LUNGE and not actor.technique.pillar():
 		slope = -0.26
 		feet = Vector4i(-7, 0, 8, 0)
 		var quake := actor.technique.radial()
@@ -471,10 +527,13 @@ func _draw() -> void:
 	draw_texture(_art.paw, body + Vector2(-16, -25), ink)
 	draw_texture(_art.mask, head + Vector2(-9, -36), ink)
 	var height := 42 if _style == Livery.BELL else 39
-	draw_texture(_crest, head + Vector2(-13, -height), ink)
+	if crown > 0.0:
+		_crown(head, crown, ink)
+	else:
+		draw_texture(_crest, head + Vector2(-13, -height), ink)
 	_draw_weapon(grip, ink)
 	if actor.pattern != null and not dead:
-		if actor.pattern.elite:
+		if actor.pattern.elite and not actor.keeper:
 			draw_texture(_art.badge, head + Vector2(-4, -39), ink)
 		if actor.pattern.plate:
 			draw_texture(_art.plate, body + Vector2(-4, -17), Color("adfcff"))

@@ -58,6 +58,7 @@ func _ready() -> void:
 	hero.landed.connect(_landed)
 	foe.warn.connect(sound.play.bind("warn"))
 	foe.swing.connect(_warden_swing)
+	foe.phase_changed.connect(_crowning)
 	$Court.hero = hero
 	$Court.foe = foe
 	if theme_index != 0:
@@ -72,11 +73,20 @@ func _swing(index: int) -> void:
 
 
 func _warden_swing() -> void:
-	if foe.technique.radial():
+	if foe.technique.pillar():
+		sound.play("bell", 0.96)
+		fx.dust(Vector2(foe.danger().get_center().x,139),18)
+	elif foe.technique.radial():
 		sound.play("heavy", 0.72)
 		fx.dust(foe.position, 18)
 	else:
 		sound.play("swipe", 0.65)
+
+
+func _crowning() -> void:
+	sound.play("bell",0.62)
+	fx.dust(foe.position,24)
+	focus = 0
 
 
 func _wind_counter(skill: EchoMove) -> void:
@@ -88,7 +98,9 @@ func _wind_counter(skill: EchoMove) -> void:
 
 func _release_counter(skill: EchoMove) -> void:
 	fx.dust(hero.position, 16)
-	if skill.radial():
+	if skill.pillar():
+		sound.play("bell",1.36)
+	elif skill.radial():
 		sound.play("heavy", 0.76)
 	else:
 		sound.play("swipe", 0.85)
@@ -324,7 +336,7 @@ func _resolve() -> void:
 		_notice(&"R10", 58)
 		sound.play("capture")
 		return
-	if foe.technique.radial():
+	if foe.technique.radial() or foe.technique.pillar():
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	fighter.take_hit(knockback)

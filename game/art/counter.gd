@@ -3,6 +3,7 @@ extends RefCounted
 const Blade = preload("res://art/blade.gd")
 const Rune = preload("res://art/resonance.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
+const Pillar = preload("res://art/pillar.gd")
 const WHITE := Color("ffffdd")
 const AQUA := Color("53ffe3")
 const BLUE := Color("20afe0")
@@ -10,7 +11,7 @@ const AMBER := Color("ffb238")
 
 
 static func armed(c: Node2D, what: EchoMove, clock: float, bob: int, dash: bool) -> void:
-	var ink := AMBER if what.radial() else AQUA
+	var ink := Rune.VIOLET if what.pillar() else (AMBER if what.radial() else AQUA)
 	var pivot := Vector2(5, -9 + bob)
 	var a := -2.98 if dash else -0.79 + 0.04 * sin(clock * 4)
 	var tip := pivot + Vector2.from_angle(a) * 17
@@ -25,6 +26,9 @@ static func armed(c: Node2D, what: EchoMove, clock: float, bob: int, dash: bool)
 
 static func cast(c: Node2D, what: EchoMove, tick: int) -> void:
 	var age := tick - what.windup
+	if what.pillar():
+		_pillar(c, age, what)
+		return
 	var hue := AMBER if what.radial() else AQUA
 	var pivot := Vector2(7, -11)
 	if age < 0:
@@ -43,6 +47,22 @@ static func cast(c: Node2D, what: EchoMove, tick: int) -> void:
 	else:
 		_rush(c, age, what, fade)
 		Blade.sword(c, pivot, -0.10 - (1 - fade) * 0.65, 5 + 36 * fade, AQUA, true)
+
+
+static func _pillar(c: Node2D, age: int, what: EchoMove) -> void:
+	# Frame is relative to the arena. Account for the hero's mirrored canvas and jump.
+	var frame := (c.get_parent() as Node2D).transform * c.transform
+	var zone := EchoMove.column(frame.affine_inverse() * what.target, what.reach)
+	var pivot := Vector2(7, -11)
+	if age < 0:
+		var k := 1.0 + (age + 1.0) / what.windup
+		Pillar.mark(c, zone, k, false, true)
+		Blade.sword(c, pivot, -1.40, 16 + k * 9, Rune.VIOLET, true)
+		Rune.star(c, pivot + Vector2(4, -16 - k * 9), 4, Rune.LIGHT)
+	else:
+		var fade := clampf(1.0 - float(age - what.active + 1) / 6.0, 0, 1)
+		Pillar.burst(c, zone, age, fade, true)
+		Blade.sword(c, pivot, 0.40 - (1.0 - fade), 5 + 16 * fade, Rune.VIOLET, true)
 
 
 static func _rush(c: Node2D, age: int, what: EchoMove, fade: float) -> void:

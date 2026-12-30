@@ -3,6 +3,7 @@ extends Node2D
 const EchoMove = preload("res://combat/echo_move.gd")
 const ICE := Color("6effec")
 const SUN := Color("ffca60")
+const VIOLET := Color("d08bff")
 const LIGHT := Color("fff9d2")
 const INK := Color("0b2034")
 var age := 60
@@ -50,6 +51,14 @@ static func seal(c: CanvasItem, p: Vector2, what: EchoMove, ink: Color) -> void:
 		c.draw_rect(Rect2(p.x + r, p.y + i, 1, 1), ink)
 	if what == null:
 		star(c, p, 2, ink)
+	elif what.pillar():
+		# Bell, flared rim and clapper. Distinct even when the gold window overrides hue.
+		c.draw_rect(Rect2(p + Vector2(-1, -5), Vector2(3, 2)), ink)
+		c.draw_rect(Rect2(p + Vector2(-2, -3), Vector2(5, 4)), ink)
+		c.draw_rect(Rect2(p + Vector2(-3, 1), Vector2(7, 1)), ink)
+		c.draw_rect(Rect2(p + Vector2(-4, 2), Vector2(9, 1)), LIGHT)
+		c.draw_rect(Rect2(p + Vector2(-1, 4), Vector2(3, 1)), LIGHT)
+		c.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 3)), LIGHT)
 	elif what.radial():
 		for i in range(-2, 3):
 			var h := 7 - 3 * absi(i)
@@ -68,7 +77,7 @@ func _draw() -> void:
 	var k := minf(1.0, age / 23.0)
 	var fade := 1.0 - k
 	var radius := 11.0 + 40.0 * (1 - pow(1 - k, 3))
-	var ink := SUN if skill.radial() else ICE
+	var ink := VIOLET if skill.pillar() else (SUN if skill.radial() else ICE)
 	draw_rect(Rect2(-5, -5, 330, 190), Color(0.01, 0.05, 0.15, fade * 0.68))
 	for side in [-1, 1]:
 		for i in 10:

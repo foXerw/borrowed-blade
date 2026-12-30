@@ -233,6 +233,8 @@ func _life(right: bool, health: int, full: int) -> void:
 	var name_text := tr("FOE" if right else "HERO")
 	if right and arena.encounter:
 		name_text = tr("ENEMY_" + str(arena.encounter.spec.style))
+		if arena.foe.keeper:
+			name_text = tr("BOSS_NAME")
 	var hp := tr("HP") % health
 	var side := -1 if right else 1
 	var tail := edge + side * 120
@@ -254,6 +256,12 @@ func _life(right: bool, health: int, full: int) -> void:
 	draw_rect(Rect2(start, 19, w, 1), tint.lightened(0.65))
 	for i in range(1, 5):
 		draw_rect(Rect2(x + 24 * i, 19, 1, 5), INK)
+	if right and arena.foe.keeper:
+		var phase: int = arena.foe.phase
+		var grade := GOLD if phase == 1 else Rune.VIOLET
+		Rune.star(self,Vector2(251,21),3,grade)
+		for n in 2:
+			draw_rect(Rect2(251+n*30,27,28,2),grade if n < phase else Color("403149"))
 
 
 func _panel() -> void:
@@ -318,7 +326,7 @@ func _imprint(f: Knight) -> void:
 	var skill := f.stored
 	var ink := Color("8b9eaf")
 	if skill:
-		ink = GOLD if skill.radial() else MINT
+		ink = Rune.VIOLET if skill.pillar() else GOLD if skill.radial() else MINT
 	var label := tr(skill.label() if skill else &"SLOT")
 	var w := font.width(label)
 	var key := _key("COUNTER")
@@ -350,6 +358,9 @@ func _feedback() -> void:
 	var ink := GOLD
 	if arena.foe.gold() and arena.fighter.can_evade_within(arena.foe.technique.tell_ticks - arena.foe.frame) and arena.foe.danger().intersects(arena.fighter.hurt_box()):
 		line = tr("NOW") % _key("DASH")
+	elif arena.foe.state == Warden.Mode.CROWN:
+		ink = Rune.VIOLET
+		line = tr("CROWN")
 	elif arena.message_ticks > 0:
 		line = tr(arena.message)
 		if arena.message == &"PERFECT":
@@ -365,7 +376,10 @@ func _feedback() -> void:
 	if line.is_empty():
 		return
 	var half := int(font.width(line) / 2.0) + 9
-	var y := 79 if arena.foe.state == Warden.Mode.WATCH else 40
+	var y := 76 if arena.foe.state == Warden.Mode.WATCH else 40
+	if arena.foe.state == Warden.Mode.WATCH and arena.foe.keeper:
+		line = tr("BOSS_HINT")
+		half = int(font.width(line) / 2.0) + 9
 	draw_rect(Rect2(160 - half, y - 4, 2 * half + 1, 19), INK)
 	_center(line, 160, y, ink)
 	for side in [-1, 1]:
@@ -378,7 +392,7 @@ func _telegraph() -> void:
 		return
 	var area := w.danger()
 	draw_set_transform(-arena.get_node("Camera").offset)
-	var ink := GOLD if w.gold() else RED
+	var ink := GOLD if w.gold() else Rune.VIOLET if w.technique.pillar() else RED
 	for sign_x in [-1, 1]:
 		var x := roundi(clampf(area.position.x if sign_x < 0 else area.end.x, 5, 314))
 		for j in 4:
