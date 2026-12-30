@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Borrowed Blade"
 run/max_fps=60
-run/main_scene="res://levels/sparring.tscn"
+run/main_scene="res://levels/front.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.027,0.055,0.102,1)

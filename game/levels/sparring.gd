@@ -8,6 +8,8 @@ const START := Vector2(91, 139)
 const POST := Vector2(227, 139)
 
 @export var rules: Rules
+var theme_index := 0
+static var next_theme := -1
 @onready var hero := $Player
 @onready var foe: Warden = $Warden
 @onready var hud := $Interface/HUD
@@ -35,6 +37,9 @@ var last_move := &""
 
 
 func _ready() -> void:
+	if next_theme >= 0:
+		theme_index = next_theme
+		next_theme = -1
 	fighter = Fighter.new(hero, rules)
 	fighter.swoosh.connect(_swing)
 	fighter.released.connect(_wind_counter)
@@ -48,6 +53,9 @@ func _ready() -> void:
 	foe.swing.connect(_warden_swing)
 	$Court.hero = hero
 	$Court.foe = foe
+	if theme_index != 0:
+		$Court.set_theme_index(theme_index)
+		foe.get_node("Art").set_variant([0, 0, 1, 2][theme_index])
 	hud.setup(self)
 	restart()
 
@@ -273,11 +281,15 @@ func _resolve() -> void:
 		if fighter.mode == Fighter.Mode.DASH:
 			_notice(&"EARLY", 35)
 		return
-	fighter.take_hit(foe.facing)
+	var knockback := foe.facing
+	if foe.technique.radial():
+		# A player can cross behind the warden while the shockwave winds up.
+		knockback = 1 if hero.position.x >= danger.get_center().x else -1
+	fighter.take_hit(knockback)
 	freeze = maxi(freeze, 4)
 	streak = 0
 	streak_left = 0
-	fx.burst(hero.position - Vector2(0, 15), foe.facing, rules.foe_damage, 1, true)
+	fx.burst(hero.position - Vector2(0, 15), knockback, rules.foe_damage, 1, true)
 	sound.play("hurt")
 
 

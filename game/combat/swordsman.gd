@@ -4,6 +4,7 @@ const Player = preload("res://actors/player/player.gd")
 const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
+const HURT_TICKS := 13
 enum Mode { FREE, CUT, DASH, HURT, DOWN, CAST }
 
 signal swoosh(index: int)
@@ -32,6 +33,7 @@ var dash_origin := Rect2()
 var precise := false
 var _push := 0.0
 var _facing := 1
+var _dash_direction := 0
 
 
 func _init(avatar: Player, book: Rules) -> void:
@@ -62,6 +64,8 @@ func clear_inputs() -> void:
 	slash_queue = 0
 	dash_queue = 0
 	jump_queue = 0
+	_dash_direction = 0
+	body.buffered = 0
 
 
 func press(action: StringName) -> void:
@@ -70,7 +74,10 @@ func press(action: StringName) -> void:
 			if stored != null:
 				counter_queue = rules.counter_buffer
 		&"slash": slash_queue = rules.buffer
-		&"evade": dash_queue = rules.buffer
+		&"evade":
+			dash_queue = rules.buffer
+			# A short directional tap may end before hitstop or gold slowdown does.
+			_dash_direction = int(signf(Input.get_axis(&"move_left", &"move_right")))
 		&"jump": jump_queue = body.tuning.buffer_ticks
 
 
@@ -93,12 +100,21 @@ func _cut(stage: int, axis: float, foe_x: float) -> void:
 	body.buffered = 0
 
 
-func _can_dodge() -> bool:
-	if cooldown > 0:
+func _can_dodge(ahead := 0) -> bool:
+	if cooldown > ahead:
 		return false
-	if mode == Mode.CUT:
-		return connected or frame >= move.windup + move.active
-	return mode == Mode.FREE
+	match mode:
+		Mode.FREE: return true
+		Mode.CUT: return connected or frame + ahead >= move.windup + move.active
+		Mode.HURT: return frame + ahead >= HURT_TICKS
+		Mode.DASH: return frame + ahead >= rules.evade_ticks
+		Mode.CAST: return frame + ahead >= move.duration
+	return false
+
+
+func can_evade_within(ticks: int) -> bool:
+	# Only offer the prompt when pressing now can still cancel before impact.
+	return ticks > 0 and _can_dodge(mini(ticks, rules.buffer))
 
 
 func precision_open() -> bool:
@@ -131,7 +147,6 @@ func _cast(foe_x: float) -> void:
 	move = casting
 	connected = false
 	frame = 0
-	body.buffered = 0
 	clear_inputs()
 	released.emit(casting)
 
@@ -141,19 +156,20 @@ func _advance(axis: float, foe_x: float) -> void:
 	cooldown = maxi(0, cooldown - 1)
 	protection = maxi(0, protection - 1)
 	if (mode in [Mode.CUT, Mode.CAST] and frame >= move.duration) or (
-			mode == Mode.DASH and frame >= rules.evade_ticks) or (mode == Mode.HURT and frame >= 13):
+			mode == Mode.DASH and frame >= rules.evade_ticks) or (mode == Mode.HURT and frame >= HURT_TICKS):
 		mode = Mode.FREE
 		casting = null
 		body.velocity.x = 0
 	if dash_queue > 0 and _can_dodge():
-		_facing = body.facing if is_zero_approx(axis) else int(signf(axis))
+		_facing = _dash_direction
+		if _facing == 0:
+			_facing = body.facing if is_zero_approx(axis) else int(signf(axis))
 		body.facing = _facing
 		cooldown = rules.recharge
 		mode = Mode.DASH
 		dash_origin = hurt_box()
 		precise = false
 		frame = 0
-		body.buffered = 0
 		clear_inputs()
 		dashed.emit()
 	elif counter_queue > 0 and stored != null and _can_cast():
@@ -245,7 +261,6 @@ func take_hit(direction: int) -> void:
 	frame = 0
 	_push = direction * 148.0
 	body.velocity.y = -65
-	body.buffered = 0
 	clear_inputs()
 	body.get_node("Hero").pose("HURT", body.facing, 0, 0)
 	body.get_node("Hero").combat_pose(index, frame, move, protection)

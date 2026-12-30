@@ -1,45 +1,264 @@
 extends Node2D
+## All armor sets share the Warden's combat timing, telegraph and silhouette anchors.
 const Blade = preload("res://art/blade.gd")
 const Rune = preload("res://art/resonance.gd")
-const Pixels = preload("res://art/pixels.gd")
+const Cels = preload("res://art/actor_pixels.gd")
 const Warden = preload("res://actors/warden/warden.gd")
-const MASK := [
-	"..G.................G..",
-	".#Y#...............#Y#.",
-	".#OG#....#####....#GO#.",
-	".#rOG####oYYYw####GOr#.",
-	"..#rOG#loGGYGGol#GOr#..",
-	"..##rOYGlGYoYGlGYOro#..",
-	"...#loYGlGYoYGlGYol#...",
-	"..#sldoGGGoYoGGGodls#..",
-	"..#slldoGGGGGGGodlls#..",
-	"...#ssd##doYod##dss#...",
-	"...#s#RRR##o##RRR#s#...",
-	"...#d##RYY###YYR##d#...",
-	"....#do##YRdRY##od#....",
-	".....#roG#ooo#Gor#.....",
-	"......##oG#Y#Go##......",
-	"........#o#o#o#........",
-	".........#o#o#.........",
-	"..........###..........",
-]
+enum Livery { GATE, FROST, BELL }
+
 const PALETTE := {
-	"#": 0x130e20, "d": 0x301c38, "s": 0x594562, "l": 0x8b7682,
-	"Y": 0xffdf86, "G": 0xd69450, "o": 0x884434, "O": 0xff751e,
-	"w": 0xfff8c5, "R": 0xff392b, "r": 0xa01b39,
+	"#": 0x100c20, "d": 0x291932, "s": 0x54405f, "l": 0x91829a,
+	"y": 0xffdb81, "g": 0xdb9048, "o": 0x915036, "w": 0xfffbc9,
+	"v": 0x501636, "b": 0x9d193b, "r": 0xe53532, "a": 0xff7939,
+	"E": 0xff4023, "Y": 0xff973c,
 }
+const TRIMS := [
+	{},
+	{"v": 0x192349, "b": 0x334e91, "r": 0x4d87bd, "a": 0x8ccce3,
+		"s": 0x405278, "l": 0x7184b4, "o": 0x647297, "g": 0x8ab3d5, "y": 0xd5e6ff},
+	{"v": 0x3b113d, "b": 0x851462, "r": 0xc03870, "a": 0xf87569,
+		"s": 0x5a344e, "l": 0xbc7864, "o": 0xb7512e, "g": 0xf28a34, "y": 0xffda6c},
+]
+const ART := {
+	"mask": [
+		".......#######.....",
+		".....##ogywygo##...",
+		"...##oggygogyggo#..",
+		"..#slogggoyooggo#..",
+		".#dslsoogywygooos#.",
+		".#dssooogyyygoggs#.",
+		".#dsgooo#ogo#ooos#.",
+		"..#so####ogo####d#.",
+		"..#dg#EEE###EEE#g#.",
+		"..#so##wYY#YYw#oo#.",
+		"...#og##YE#EY##go#.",
+		"...#dogo#####ogo#..",
+		"....#dog#gog#go#...",
+		"......#o#gog#o#....",
+		".......##ogo##.....",
+		".........#o#.......",
+		"..........#........",
+	],
+	"horns": [
+		".#.......................#.",
+		".#y#...................#y#.",
+		".#yg#.................#gy#.",
+		".#ogy#...............#ygo#.",
+		".#ogyyo#...........#oyygo#.",
+		"..#ogggg#.........#ggggo#..",
+		"..##oogoo#.......#oogo##...",
+		"...#sooog#.......#gooos#...",
+		"...#llsg#.........#gsll#...",
+		"....#so#...........#os#....",
+		".....##.............##.....",
+	],
+	"wings": [
+		"....#.................#....",
+		"....#y#.............#y#....",
+		".#..#yy#...........#yy#..#.",
+		".#g##gyg#.........#gyg##g#.",
+		"..#ygogyg#.......#gygogy#..",
+		"..#oygoyg#.......#gyogyo#..",
+		"...#ogyyg#.......#gyygo#...",
+		"...#lgogy#.......#ygogl#...",
+		"....#lgo#.........#ogl#....",
+		".....#oy#.........#yo#.....",
+		"......##...........##......",
+	],
+	"crown": [
+		".............y.............",
+		".......y....#w#....y.......",
+		".y....#g#..#gyg#..#g#....y.",
+		".#g#..#go#.#yoy#.#og#..#g#.",
+		".#yg#.#gyg#yogoy#gyg#.#gy#.",
+		"..#og##ogyggoyoggygo##go#..",
+		"..#gog#ogygggygggygo#gog#..",
+		"...#oyg#oooogygoooo#gyo#...",
+		"....#ggoyygggggggyyogg#....",
+		".....#oygggggygggggyo#.....",
+		"......#odddgggggdddo#......",
+		".......##...#o#...##.......",
+	],
+	"mail": [
+		"..#################..",
+		".#bgyrraarrrrrrragb#.",
+		"#grrrbrraarrbbrrrrag#",
+		"#orrbbbrbrrbbvbbbroo#",
+		"#gvvbgobbbbbboggvvoo#",
+		"#sogoslo###boggoossd#",
+		"#dsslsoygddygolslss#.",
+		".#dsslsoygggolsldd#..",
+		".##dsssdoyyodsssdd#..",
+		"..#odssd#og#ddsdo#...",
+		"..#ygoodd##ddoogy#...",
+		"..#oggyygyygyyggo#...",
+		"..#sdddg#og#gdssd#...",
+		".#dssdg#rbbr#gslsd#..",
+		".#soog#brrbb#goooo#..",
+		"#dsyg#bbrbbvb#gyssd#.",
+		"#ooog#rbbvvvb#goooo#.",
+		".###..#bvvbb#..####..",
+		".......#vgv#.........",
+		"........#y#..........",
+	],
+	"paw": [
+		"....###.....",
+		"..##gyyg##..",
+		".#gggosggy#.",
+		"#gyoldssogy#",
+		"#gos###dsoo#",
+		"#so##EE##go#",
+		"#dog#og##od#",
+		".#syg##ogo#.",
+		".#osggygo#..",
+		"..#go#yo#...",
+		"...##.##....",
+	],
+	"boot": [
+		".#######...",
+		"#dsslsso#..",
+		"#dsslgo#...",
+		"#dooogo#...",
+		"#ogyyyg#...",
+		"#dssdsso#..",
+		".#dsddsgo#.",
+		".#dsssllyo#",
+		"#dddssooos#",
+		"###########",
+	],
+	"fist": [
+		"..####...",
+		".#oggyg#.",
+		"#oygosoo#",
+		"#goosssg#",
+		"#dso#o#o#",
+		".#og#g#g#",
+		"..######.",
+	],
+	"cloak": [
+		"..................######",
+		"...............###yrraar",
+		".............##gyarrabrr",
+		"..........###gyrarbbrbbb",
+		"........##ayarrbbbrrbbvb",
+		"......##aarrrrbbbrbbvvvb",
+		".....#aarrbbbbbbrbbvvbvb",
+		"....#rgrrbbbbbbrrbvvvbbv",
+		"...#rrrbbvvbbbrrbbvvvbbv",
+		"...#gabbvvvbbbgbbvvvbovv",
+		"..#gbbbvvvbbbrbbvvbbovv#",
+		"..#gbbvvvbbbrrbbvbbovv#.",
+		".#gbbv#vvbbrrbbvvbovv#..",
+		".#obv#vbbbrbbvvvbvv##...",
+		"#obv##vbvbbvv#vvv##.....",
+		"#vv#..#vbvv##v#v#.......",
+		"#v#..#vbv##...##........",
+		"##...#vv#...............",
+		"....###.................",
+	],
+	# Weapon heads are drawn along +X with their sockets at (10, 7).
+	"axe": [
+		"..........#..........",
+		".........#y#.........",
+		"........#gyg#........",
+		"......##ggogg##......",
+		".....#ogsoossgo#.....",
+		"....#gosssgsssoo#....",
+		"....#sddsgygsddso#...",
+		"....#dsdgywygddss#...",
+		"....#dsddgygddss#....",
+		"...#ddssddgdsslld#...",
+		"..#dslllsdddllsssd#..",
+		".#sllssddsssssddsog#.",
+		"#sssdvbbbdddbbbvdsso#",
+		"#gsvbaaaabbaaaabvsgo#",
+		"#ygoraYYYYYYYYYYrogy#",
+		".#yyggaaYYYYYaaagyy#.",
+		"..##yygggggggggyy##..",
+		"....##yyyyyyyyy##....",
+		"......#########......",
+	],
+	"glaive": [
+		".......#.............",
+		"......#y##...........",
+		"......#yyg###........",
+		".......#gyyyg####....",
+		"......#soogyygggy###.",
+		".....#gsssogygyyygyg#",
+		"....#goyogssooogyy#..",
+		"....#oywygdsssoooog#.",
+		"....#doygosdslsssgy#.",
+		"...#dsdogsssllssgyg#.",
+		"..#osdsssssllssogyg#.",
+		".#gssssslllssogyyo#..",
+		".#gssllsssssogyyo#...",
+		"#yddsddddddogyyg#....",
+		"#gYYEEEEEEEYYyg#.....",
+		"#ogyyyygggyygo#......",
+		".###gyyyygo##........",
+		"....######...........",
+	],
+	"bell": [
+		"......y.......y......",
+		"......#y##.##y#......",
+		"......#ggyyygg#......",
+		".....##oogogoo##.....",
+		"...##gyyyyyyyyyyg##..",
+		"..#oggggggYgggggggo#.",
+		"..#gsooooywyoooosog#.",
+		"..#yoovvgywygvvooy#..",
+		"..#gsvbvogygovbvsg#..",
+		"..#gsbbr#ogo#rbbsg#..",
+		"..#godbrb###brbdog#..",
+		".#ysgoooogygoooogsy#.",
+		".#goggyyygwgyyyggog#.",
+		"#ygoggooogggoooggogy#",
+		"#ogYYYYYYYYYYYYYYYgo#",
+		"#gyyyyyyyyyyyyyyyyyg#",
+		".#ggggggggggggggggg#.",
+		"..#######ygy#######..",
+		".........###.........",
+	],
+}
+# Soles are x/lift pairs. A heavy, short stride at the default 45 px/s.
+const WALK := [
+	Vector4i(-8, 0, 8, 0), Vector4i(-7, 2, 7, 0),
+	Vector4i(-4, 4, 5, 0), Vector4i(-2, 2, 3, 0),
+	Vector4i(-2, 0, 2, 0), Vector4i(-4, 0, 3, 2),
+	Vector4i(-5, 0, 5, 4), Vector4i(-7, 0, 7, 2),
+]
+# Weapon frames use grip x, grip y, degrees from the forward horizontal.
+const GRIP := Vector3(13, -13, -53)
+const SWEEP := [
+	Vector3(16, -14, -18), Vector3(16, -14, -10),
+	Vector3(15, -14, -4), Vector3(14, -13, 0),
+	Vector3(13, -13, 4), Vector3(12, -13, 5), Vector3(11, -13, 5),
+]
 @onready var actor: Warden = get_parent()
-var _mask: Texture2D
+var _art: Dictionary
+var _style := -1
+var _crest: Texture2D
+var _head: Texture2D
+var _metal: Color
+var _rim: Color
 
 
 func _ready() -> void:
-	var p := Pixels.new(23, 18)
-	for y in MASK.size():
-		for x in MASK[y].length():
-			var k: String = MASK[y][x]
-			if k != ".":
-				p.dot(x, y, PALETTE[k])
-	_mask = p.tex()
+	if _style < 0:
+		set_variant(Livery.GATE)
+
+
+func set_variant(id: int) -> void:
+	if id == _style or id < 0 or id >= TRIMS.size():
+		return
+	_style = id
+	var palette := PALETTE.merged(TRIMS[id], true)
+	_art = Cels.bake(ART, palette)
+	_crest = [_art.horns, _art.wings, _art.crown][id]
+	_head = [_art.axe, _art.glaive, _art.bell][id]
+	_metal = Color.hex((palette.o << 8) | 255)
+	_rim = Color.hex((palette.y << 8) | 255)
+	queue_redraw()
 
 
 func _process(_delta: float) -> void:
@@ -50,19 +269,16 @@ func box(x: int, y: int, w: int, h: int, col: String) -> void:
 	draw_rect(Rect2(x, y, w, h), Color(col))
 
 
-func _draw() -> void:
+func _warning() -> void:
 	var mode := actor.state
 	var f := actor.frame
-	if mode == Warden.Mode.DEAD and f > 13:
-		return
 	var charging := mode == Warden.Mode.TELL
 	var attacking := mode == Warden.Mode.LUNGE
-	var broken := mode == Warden.Mode.STUN or mode == Warden.Mode.DEAD
 	var dir := actor.facing
 	var radial := actor.technique.radial()
 	if charging or attacking:
 		var zone := actor.danger()
-		var x := int(zone.position.x - actor.position.x)
+		var x := roundi(zone.position.x - actor.position.x)
 		var w := int(zone.size.x)
 		var k := clampf(float(f) / actor.technique.tell_ticks, 0, 1) if charging else 1.0
 		var fill := roundi(w * k)
@@ -72,7 +288,7 @@ func _draw() -> void:
 			left = x + int((w - fill) * 0.5)
 			box(x, -6, 2, 7, "ffe793")
 		box(left, -2, fill, 2, "ffeb84" if actor.gold() else "ff8331")
-		box(x if dir < 0 and not radial else x + w - 1, -6, 2, 7, "ffe793")
+		box(x if dir < 0 and not radial else x + w - 2, -6, 2, 7, "ffe793")
 		for i in range(5, w, 8):
 			box(x + i, -4, 2, 1, "f55640")
 		if charging:
@@ -92,74 +308,132 @@ func _draw() -> void:
 				var h := maxi(1, 15 - (i * 11 % 7) - f * 2)
 				box(x + i, -h, 3, h, "fa4f23")
 				box(x + i, -h, 1, h, "ffe391")
-	draw_set_transform(Vector2.ZERO, 0, Vector2(dir, 1))
-	var step := sin(f * 0.34) if mode == Warden.Mode.CHASE else 0.0
-	var y := roundi(absf(step) * 2) if step else roundi(sin(f * 0.09))
-	var lean := 0
-	if charging:
-		y = 3
-		lean = -3
-	elif attacking:
-		y = 4
-		lean = 5
-	elif broken:
-		y = 2 + (mini(10, f) if mode == Warden.Mode.DEAD else 0)
-		lean = -4
-	# Tattered mantle, greaves and segmented brass breastplate.
-	for i in range(13):
-		var h := -22 + roundi(i * 0.63 + 1.6 * sin(i * 0.6 + f * 0.18))
-		box(-7 - i + lean, h + y, 2, 10 + i % 3, "481630")
-		box(-7 - i + lean, h + y, 2, 6, "a11d38")
-		box(-7 - i + lean, h + y, 2, 1, "f05a3a")
-	for side in [-1, 1]:
-		var x: int = side * 6 + roundi(side * step * 3)
-		var up := maxi(0, roundi(-side * step * 3))
-		box(x - 4, -9 - up, 9, 9, "110f23")
-		box(x - 3, -9 - up, 7, 6, "514062")
-		box(x - 3, -6 - up, 7, 1, "b56a45")
-		box(x - 1, -3 - up, 5, 2, "322440")
-	box(-9, -23 + y, 18, 17, "160f22")
-	for i in 4:
-		box(-7 + lean, -21 + y + i * 3, 15, 2, "53304a")
-		box(-2 + lean, -21 + y + i * 3, 8, 1, "a25a43")
-	box(-11 + lean, -24 + y, 23, 5, "a4313e")
-	box(-12 + lean, -24 + y, 24, 2, "ec5c35")
-	box(-11 + lean, -19 + y, 5, 7, "453351")
-	box(-12 + lean, -14 + y, 7, 3, "cf8850")
-	draw_texture(_mask, Vector2(-11 + lean, -37 + y))
-	if actor.flash > 0:
-		draw_texture(_mask, Vector2(-11 + lean, -37 + y), Color(5, 4, 3))
-		box(-7 + lean, -20 + y, 15, 9, "ffeabd")
-	var pivot := Vector2(9 + lean, -13 + y)
-	var angle := -0.83
-	if charging:
-		var lift := minf(1.0, (f + 1) / 12.0)
-		angle = lerpf(-0.8, -1.25 if radial else -2.12, lift)
-		pivot += (Vector2(7, -13) if radial else Vector2(-17, -10)) * lift
-		draw_line(Vector2(-7, -12), pivot, Color("5e3b55"), 5)
-	elif attacking and radial:
-		angle = 0.55
-		pivot.y -= 4
-		Blade.ribbon(self, pivot, 22, -1.4 + f * 0.22, angle, Color("ff6532"), 10)
-	elif attacking:
-		angle = lerpf(-0.16, 0.36, minf(1, f / 3.0))
-		Blade.ribbon(self, pivot, 31 - f * 1.55, -2.0 + f * 0.19, angle, Color("ff382b"), 12)
-	elif mode == Warden.Mode.REST:
-		angle = lerpf(0.36, -0.83, minf(1, f / 25.0))
-	elif broken:
-		angle = 0.36
-	var d := Vector2.from_angle(angle)
-	var n := Vector2(-d.y, d.x)
-	draw_line(pivot - d * 5, pivot + d * 19, Color("281831"), 5)
-	draw_line(pivot - d * 5, pivot + d * 19, Color("da884e"), 2)
-	var end := pivot + d * 16
-	draw_colored_polygon(PackedVector2Array([end - d * 6 - n * 2, end + d * 5 - n * 3,
-		end + d * 8 + n * 6, end + n * 9, end - d * 9 + n * 6]), Color("713546"))
-	draw_line(end - d * 8 + n * 6, end + n * 8, Color("ff804e"), 3)
-	draw_line(end + n * 8, end + d * 8 + n * 5, Color("ffc277"), 3)
-	draw_line(end - d * 5, end + d * 3, Color("ff4727"), 3)
+
+
+func _anticipation() -> float:
+	return clampf((actor.frame + 1.0) / maxf(1.0, actor.technique.tell_ticks * 0.48), 0.0, 1.0)
+
+
+func _recover() -> float:
+	return smoothstep(0.17, 0.92, float(actor.frame) / maxi(1, actor.rules.recover))
+
+
+func _neck() -> Vector2:
+	var f := actor.frame
+	match actor.state:
+		Warden.Mode.CHASE:
+			var feet: Vector4i = WALK[(f / 3) % WALK.size()]
+			return Vector2(1, 1 - (feet.y + feet.w) * 0.5)
+		Warden.Mode.TELL:
+			var target := Vector2(0, -1) if actor.technique.radial() else Vector2(-4, 3)
+			return target * _anticipation() + Vector2(0, 1 if actor.gold() else 0)
+		Warden.Mode.LUNGE:
+			return Vector2(3, 5) if actor.technique.radial() else Vector2(6, 2 if f < 2 else 4)
+		Warden.Mode.REST:
+			return Vector2(4, 4) * (1.0 - _recover())
+		Warden.Mode.STUN:
+			return Vector2(-5, -1) if f < 5 else Vector2(-2, 3)
+		Warden.Mode.DEAD:
+			return Vector2(-4, mini(10, f))
+	return Vector2(0, roundi(0.8 * sin(f * 0.08)))
+
+
+func _remaining_reach() -> float:
+	# The danger zone stays anchored while the Warden steps into the sweep.
+	var zone := actor.danger()
+	return zone.end.x - actor.position.x if actor.facing > 0 else actor.position.x - zone.position.x
+
+
+func _weapon(shift: int) -> Vector3:
+	var f := actor.frame
+	var quake := actor.technique.radial()
+	match actor.state:
+		Warden.Mode.TELL:
+			# A sweep chambers behind the mask. A quake lifts vertically in front.
+			var ready := Vector3(17, -24, -73) if quake else Vector3(-13, -19, -129)
+			var raised := GRIP.lerp(ready, _anticipation())
+			if actor.gold():
+				raised += Vector3(1, -2, -3)
+			return raised
+		Warden.Mode.LUNGE:
+			if quake:
+				return Vector3(11, -12, 1)
+			var pose: Vector3 = SWEEP[mini(f, SWEEP.size() - 1)]
+			pose.x = minf(pose.x, _remaining_reach() - 26.0)
+			return pose
+		Warden.Mode.REST:
+			return Vector3(11, -12, 1).lerp(GRIP, _recover())
+		Warden.Mode.STUN, Warden.Mode.DEAD:
+			return Vector3(8, -12, -2)
+	return GRIP + Vector3(0, shift, shift * 1.5)
+
+
+func _draw_weapon(grip: Vector3, ink: Color) -> void:
+	var p := Vector2(grip.x, grip.y).round()
+	var angle := deg_to_rad(grip.z)
+	var towards := Vector2.from_angle(angle)
+	var end := (p + towards * 16).round()
+	var haft := (p - towards * 8).round()
+	var face := Vector2(actor.facing, 1)
+	draw_line(haft, end, Color("170f24") * ink, 5)
+	draw_line(haft, end, _metal * ink, 3)
+	draw_line(haft, end, _rim * ink, 1)
+	draw_rect(Rect2(haft - Vector2(1, 1), Vector2(3, 3)), _rim * ink)
+	draw_set_transform(end * face, actor.facing * angle, face)
+	draw_texture(_head, Vector2(-10, -7), ink)
 	if actor.armored():
-		draw_line(end - d * 9 + n * 5, end + d * 8 + n * 5, Color("fffadb"), 4)
+		draw_line(Vector2(-8, 8), Vector2(7, 8), Rune.LIGHT, 2)
 	if actor.gold():
-		Rune.star(self, end + n * 5, 8, Rune.LIGHT)
-	box(int(pivot.x) - 3, int(pivot.y) - 2, 6, 5, "e29b54")
+		Rune.star(self, Vector2(0, 7), 7, Rune.LIGHT)
+	draw_set_transform(Vector2.ZERO, 0, face)
+	draw_texture(_art.fist, p + Vector2(-4, -3), ink)
+
+
+func _draw() -> void:
+	var mode := actor.state
+	var f := actor.frame
+	var dead := mode == Warden.Mode.DEAD
+	if actor.technique == null or (dead and f > 13):
+		return
+	_warning()
+	draw_set_transform(Vector2.ZERO, 0, Vector2(actor.facing, 1))
+	var head := _neck().round()
+	var body := (head * 0.6).round()
+	var grip := _weapon(int(head.y))
+	var hand := Vector2(grip.x, grip.y).round()
+	var ink := Color(6, 4, 3) if actor.flash > 0 else Color.WHITE
+	if dead:
+		ink.a = clampf((14.0 - f) / 9.0, 0.0, 1.0)
+	var slope := 0.17
+	var feet := Vector4i(-6, 0, 5, 0)
+	if mode == Warden.Mode.CHASE:
+		feet = WALK[(f / 3) % WALK.size()]
+		slope = -0.08
+	elif mode == Warden.Mode.LUNGE:
+		slope = -0.26
+		feet = Vector4i(-7, 0, 8, 0)
+		var quake := actor.technique.radial()
+		var radius := 24.0 if quake else _remaining_reach() - hand.x
+		var start := -1.36 if quake else -2.15
+		Blade.ribbon(self, hand, radius, start + f * 0.18, deg_to_rad(grip.z), Color("ff572d"), 11)
+	elif mode == Warden.Mode.TELL:
+		feet = Vector4i(-7, 0, 7, 0)
+		slope = -0.08 if actor.technique.radial() else -0.16
+	Cels.mantle(self, _art.cloak, body + Vector2(-4, -24), f * 0.14, slope, ink)
+	draw_texture(_art.boot, Vector2(feet.x - 5, -10 - feet.y), ink.darkened(0.24))
+	draw_texture(_art.boot, Vector2(feet.z - 5, -10 - feet.w), ink)
+	var shoulder := body + Vector2(7 if hand.x >= 0 else -7, -21)
+	draw_line(shoulder, hand, Color("160e25") * ink, 8)
+	draw_line(shoulder, hand, Color("705374") * ink, 5)
+	draw_texture(_art.mail, body + Vector2(-10, -24), ink)
+	var brace := body + Vector2(-10, -13)
+	if mode == Warden.Mode.LUNGE:
+		brace += Vector2(-3, -2)
+	elif mode == Warden.Mode.TELL:
+		brace += Vector2(3, -1)
+	draw_texture(_art.fist, brace + Vector2(-4, -3), ink)
+	draw_texture(_art.paw, body + Vector2(-16, -25), ink)
+	draw_texture(_art.mask, head + Vector2(-9, -36), ink)
+	var height := 42 if _style == Livery.BELL else 39
+	draw_texture(_crest, head + Vector2(-13, -height), ink)
+	_draw_weapon(grip, ink)

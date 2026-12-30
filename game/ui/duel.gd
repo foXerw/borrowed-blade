@@ -4,10 +4,10 @@ const Type = preload("res://ui/pixel_type.gd")
 const Knight = preload("res://combat/swordsman.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const Rune = preload("res://art/resonance.gd")
-const ROWS := ["RESUME", "SHAKE", "SOUND", "ASSIST", "DRILL", "LANG", "DEBUG", "RETRY"]
+const ROWS := ["RESUME", "SHAKE", "SOUND", "ASSIST", "DRILL", "LANG", "DEBUG", "RETRY", "HOME"]
 const BAR := ["MOVE", "JUMP", "CUT", "DASH", "COUNTER", "MENU"]
 const ACTIONS := [&"move_right", &"jump", &"slash", &"evade", &"counter", &"options"]
-const OPTIONS_RECT := Rect2(84, 31, 152, 136)
+const OPTIONS_RECT := Rect2(84, 27, 152, 135)
 const INK := Color("080f22ed")
 const IVORY := Color("fff4ce")
 const GOLD := Color("f8b458")
@@ -21,17 +21,16 @@ var selected := 0
 var _pointer: StringName
 var _config := ConfigFile.new()
 var persist := true
+var nav := preload("res://ui/navigation.gd").new()
 
 
 func setup(parent: Node2D) -> void:
 	arena = parent
-	Words.install()
+	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
 		arena.shake = clampi(int(_config.get_value("duel", "shake", 1)), 0, 2)
 		arena.sound.volume = clampi(int(_config.get_value("duel", "sound", 1)), 0, 2)
 		arena.assist = bool(_config.get_value("duel", "assist", true))
-		if _config.get_value("duel", "lang", "zh_CN") == "en":
-			TranslationServer.set_locale("en")
 	Input.joy_connection_changed.connect(_connection)
 
 
@@ -48,6 +47,9 @@ func _option(key: String, direction := 1) -> void:
 			arena.set_paused(not arena.paused)
 		"RESUME": arena.set_paused(false)
 		"RETRY": arena.restart()
+		"HOME":
+			_release()
+			get_tree().change_scene_to_file("res://levels/front.tscn")
 		"DEBUG": arena.debug = not arena.debug
 		"ASSIST":
 			arena.assist = not arena.assist
@@ -85,6 +87,8 @@ func _click(point: Vector2) -> void:
 	for i in BAR.size():
 		var w := _width(BAR[i])
 		if Rect2(x, 161, w, 19).has_point(point):
+			if BAR[i] != "MENU" and (arena.fighter.health <= 0 or arena.foe.health <= 0):
+				return
 			if BAR[i] == "COUNTER":
 				arena.request_counter()
 			elif BAR[i] == "MENU":
@@ -98,9 +102,11 @@ func _click(point: Vector2) -> void:
 
 
 func handle(event: InputEvent) -> bool:
+	if arena.paused and not nav.accepts(event):
+		return true
 	if event is InputEventMouseMotion:
 		if arena.paused and OPTIONS_RECT.has_point(event.position):
-			selected = int((event.position.y - OPTIONS_RECT.position.y) / 17)
+			selected = int((event.position.y - OPTIONS_RECT.position.y) / 15)
 		return false
 	if event is InputEventMouseButton:
 		pad = false
@@ -108,7 +114,7 @@ func handle(event: InputEvent) -> bool:
 			_release()
 		if arena.paused:
 			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and OPTIONS_RECT.has_point(event.position):
-				_option(ROWS[int((event.position.y - OPTIONS_RECT.position.y) / 17)])
+				_option(ROWS[int((event.position.y - OPTIONS_RECT.position.y) / 15)])
 			return true
 		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			if not arena.debug and Rect2(6, 34, 85, 20).has_point(event.position):
@@ -117,8 +123,8 @@ func handle(event: InputEvent) -> bool:
 			if arena.foe.state == Warden.Mode.WATCH and Rect2(227, 34, 87, 20).has_point(event.position):
 				arena.cycle_drill()
 				return true
-		if event.position.y >= 161:
-			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.position.y >= 161:
+			if event.pressed:
 				_click(event.position)
 			return true
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
@@ -187,8 +193,10 @@ func _bar() -> void:
 		var key_ink := MINT if action == "DASH" else GOLD
 		if action == "COUNTER":
 			key_ink = IVORY if arena.fighter.stored else Color("8295a4")
-		draw_rect(Rect2(x, 165, w, 11), key_ink)
-		_label(key, x + 3, 165, INK)
+		draw_rect(Rect2(x, 166, w, 11), key_ink.darkened(0.54))
+		draw_rect(Rect2(x, 164, w, 11), key_ink)
+		draw_rect(Rect2(x + 1, 164, w - 2, 1), key_ink.lightened(0.4))
+		_label(key, x + 3, 164, INK)
 		_label(tr(action), x + w + 3, 165, IVORY)
 		x += _width(action) + gap
 
@@ -199,7 +207,16 @@ func _life(right: bool, health: int, full: int) -> void:
 	var tint := RED if right else MINT
 	var name_text := tr("FOE" if right else "HERO")
 	var hp := tr("HP") % health
-	draw_rect(Rect2(x - 3, 4, 126, 23), INK)
+	var side := -1 if right else 1
+	var tail := edge + side * 120
+	for j in 5:
+		var cut := 4 - j
+		draw_rect(Rect2(x - 4 + cut, 3 + j, 128 - cut * 2, 24 - j * 2), INK)
+	for i in 2:
+		var px := tail + side * (i + 1)
+		draw_rect(Rect2(px, 8 + i, 1, 7 - 2 * i), Color("966037"))
+	draw_rect(Rect2(x + 3, 3, 114, 1), Color("85603f"))
+	draw_rect(Rect2(edge + (0 if right else -2), 9, 2, 6), GOLD)
 	_label(name_text, edge - font.width(name_text) if right else edge, 6)
 	_label(hp, x if right else x + 120 - font.width(hp), 6, tint)
 	draw_rect(Rect2(x, 19, 120, 5), Color("3d253c"))
@@ -207,6 +224,7 @@ func _life(right: bool, health: int, full: int) -> void:
 	var start := edge - w if right else edge
 	draw_rect(Rect2(start, 19, w, 5), Color("b32a41") if right else Color("158d88"))
 	draw_rect(Rect2(start, 19, w, 3), tint)
+	draw_rect(Rect2(start, 19, w, 1), tint.lightened(0.65))
 	for i in range(1, 5):
 		draw_rect(Rect2(x + 24 * i, 19, 1, 5), INK)
 
@@ -215,13 +233,13 @@ func _panel() -> void:
 	draw_rect(Rect2(0, 0, 320, 180), Color("060b19af"))
 	draw_rect(Rect2(78, 9, 164, 162), GOLD)
 	draw_rect(Rect2(79, 10, 162, 160), Color("0c192e"))
-	_center(tr("MENU"), 160, 15, GOLD)
+	_center(tr("MENU"), 160, 12, GOLD)
 	for i in ROWS.size():
 		var key: String = ROWS[i]
-		var y := 34 + i * 17
+		var y := 29 + i * 15
 		if selected == i:
-			draw_rect(Rect2(84, y - 3, 152, 17), Color("294456"))
-			draw_rect(Rect2(84, y - 3, 2, 17), GOLD)
+			draw_rect(Rect2(84, y - 2, 152, 15), Color("294456"))
+			draw_rect(Rect2(84, y - 2, 2, 15), GOLD)
 		_label(tr(key), 94, y, GOLD if selected == i else IVORY)
 		var value := ""
 		if key in ["SHAKE", "SOUND"]:
@@ -285,7 +303,7 @@ func _imprint(f: Knight) -> void:
 func _feedback() -> void:
 	var line := ""
 	var ink := GOLD
-	if arena.foe.gold() and arena.fighter.cooldown == 0 and arena.foe.danger().intersects(arena.fighter.hurt_box()):
+	if arena.foe.gold() and arena.fighter.can_evade_within(arena.foe.technique.tell_ticks - arena.foe.frame) and arena.foe.danger().intersects(arena.fighter.hurt_box()):
 		line = tr("NOW") % _key("DASH")
 	elif arena.message_ticks > 0:
 		line = tr(arena.message)
@@ -302,17 +320,38 @@ func _feedback() -> void:
 	if line.is_empty():
 		return
 	var half := int(font.width(line) / 2.0) + 9
-	var y := 85 if arena.foe.state == Warden.Mode.WATCH else 40
+	var y := 79 if arena.foe.state == Warden.Mode.WATCH else 40
 	draw_rect(Rect2(160 - half, y - 4, 2 * half + 1, 19), INK)
 	_center(line, 160, y, ink)
 	for side in [-1, 1]:
 		Rune.star(self, Vector2(160 + side * half, y + 5), 3, ink)
 
 
+func _telegraph() -> void:
+	var w: Warden = arena.foe
+	if w.state != Warden.Mode.TELL:
+		return
+	var area := w.danger()
+	draw_set_transform(-arena.get_node("Camera").offset)
+	var ink := GOLD if w.gold() else RED
+	for sign_x in [-1, 1]:
+		var x := roundi(clampf(area.position.x if sign_x < 0 else area.end.x, 5, 314))
+		for j in 4:
+			var near: int = x - sign_x * j
+			draw_rect(Rect2(near - 1, 138 + j, 3, 7 - j), INK)
+		for j in 4:
+			draw_rect(Rect2(x - sign_x * j, 139 + j, 1, 5 - j), ink)
+	draw_rect(Rect2(area.position.x, 145, area.size.x, 1), INK)
+	for x in range(int(area.position.x), int(area.end.x), 4):
+		draw_rect(Rect2(x, 145, 2, 1), ink)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
 	if not arena:
 		return
 	var f: Knight = arena.fighter
+	_telegraph()
 	_life(false, f.health, f.rules.max_hp)
 	_life(true, arena.foe.health, f.rules.foe_hp)
 	draw_rect(Rect2(9, 27, 58, 3), INK)

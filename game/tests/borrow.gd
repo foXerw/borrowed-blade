@@ -19,8 +19,9 @@ func _run() -> void:
 	await _one_slot()
 	await _return_rush()
 	await _return_quake()
+	await _combat_edges()
 	await _controls()
-	check(completed == 6, "all groups finished")
+	check(completed == 7, "all groups finished")
 	level.sound.stop()
 	OS.delay_msec(120)
 	await tick(2)
@@ -203,6 +204,69 @@ func _return_quake() -> void:
 	completed += 1
 
 
+func _combat_edges() -> void:
+	level.assist = true
+	await prep(Warden.Drill.RUSH)
+	w.frame = w.technique.tell_ticks - f.rules.perfect_ticks
+	var start: float = hero.position.x
+	key(KEY_A, true)
+	tap(KEY_K)
+	await tick()
+	key(KEY_A, false)
+	check(f.dash_queue > 0 and hero.position.x == start, "tap held in guided time")
+	await tick(2)
+	check(f.mode == Fighter.Mode.DASH and hero.position.x < start, "left tap survives guided time")
+	level.assist = false
+	await prep(Warden.Drill.RUSH)
+	level.freeze = 2
+	stick(-1.0)
+	button(JOY_BUTTON_B, true)
+	button(JOY_BUTTON_B, false)
+	stick(0.0)
+	await tick(3)
+	check(f.mode == Fighter.Mode.DASH and hero.facing == -1, "stick tap survives hitstop")
+	await prep(Warden.Drill.RUSH)
+	tap(KEY_K)
+	await tick()
+	check(hero.facing == 1, "neutral dash has no stale direction")
+
+	await stage(100)
+	key(KEY_SPACE, true)
+	await tick(3)
+	key(KEY_SPACE, false)
+	await tick(13)
+	tap(KEY_SPACE)
+	await tick()
+	check(hero.buffered > 0 and not hero.is_on_floor(), "landing jump buffered")
+	tap(KEY_ESCAPE)
+	check(level.paused and hero.buffered == 0, "pause clears pending landing jump")
+	tap(KEY_ESCAPE)
+	await tick(8)
+	check(hero.is_on_floor(), "no jump after resume")
+
+	await prep(Warden.Drill.RUSH)
+	w.frame = w.technique.tell_ticks - 2
+	tap(KEY_J)
+	await tick()
+	check(w.gold() and not f.can_evade_within(1), "locked cut blocks impossible last-frame prompt")
+	await prep(Warden.Drill.RUSH)
+	f.cooldown = 3
+	check(f.can_evade_within(3) and not f.can_evade_within(2), "prompt includes cooldown boundary")
+	check(not f.can_evade_within(0), "no prompt after impact")
+
+	for side in [-1, 1]:
+		await prep(Warden.Drill.QUAKE)
+		w.facing = -side
+		w.frame = w.technique.tell_ticks - 1
+		hero.position.x = w.position.x + 30 * side
+		start = hero.position.x
+		await tick()
+		check(f.mode == Fighter.Mode.HURT, "backside quake hits")
+		await tick(level.freeze + 1)
+		check((hero.position.x - start) * side > 0, "backside quake pushes away from source")
+	completed += 1
+
+
 func _controls() -> void:
 	w.drill = Warden.Drill.ALTERNATE
 	level.restart()
@@ -224,6 +288,14 @@ func _controls() -> void:
 	click(MOUSE_BUTTON_LEFT, Vector2(25, 43))
 	await tick()
 	check(f.casting == f.rules.quake, "slot click")
+	await prep(Warden.Drill.RUSH)
+	w.frame = w.technique.tell_ticks - 1
+	click(MOUSE_BUTTON_RIGHT, Vector2(160, 165))
+	await tick()
+	check(f.stored == f.rules.rush, "right click over action bar still evades")
+	click(MOUSE_BUTTON_MIDDLE, Vector2(160, 165))
+	await tick()
+	check(f.counter_queue > 0, "middle click over action bar still counters")
 	await stage()
 	for lang in ["zh_CN", "en"]:
 		TranslationServer.set_locale(lang)

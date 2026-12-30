@@ -282,10 +282,15 @@ const HAN := {
 		"..#..#.#.##","..#..#.#...","..##.#.....","##...#....#","......####.",
 	],
 }
-var glyphs := {}
+const Pen = preload("res://ui/strokes.gd")
+static var glyphs := {}
 
 
 func _init() -> void:
+	if not glyphs.is_empty():
+		return
+	for ch in Pen.PATHS:
+		glyphs[ch] = ImageTexture.create_from_image(Pen.stamp(Pen.PATHS[ch]))
 	for font in [LATIN, HAN]:
 		for ch in font:
 			var wide := HAN.has(ch)
@@ -303,7 +308,7 @@ func _init() -> void:
 func width(s: String) -> int:
 	var w := 0
 	for ch in s:
-		w += 12 if HAN.has(ch) else 6
+		w += 6 if LATIN.has(ch) else 12
 	return maxi(0, w - 1)
 
 

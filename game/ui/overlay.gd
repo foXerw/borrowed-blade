@@ -30,6 +30,11 @@ func _on_joy_changed(_device: int, connected: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if (event is InputEventKey and event.is_action_pressed(&"options")) or event.is_action_pressed(&"ui_cancel") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Rect2(245,7,69,19).has_point(event.position)):
+		if not _pointer.is_empty():
+			_set_pointer(&"")
+		get_tree().change_scene_to_file("res://levels/front.tscn")
+		return
 	var before := pad
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -78,7 +83,7 @@ func _action_at(point: Vector2) -> StringName:
 
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed(&"language"):
-		TranslationServer.set_locale("en" if TranslationServer.get_locale() == "zh_CN" else "zh_CN")
+		Words.toggle_locale(get_tree().current_scene == get_parent().get_parent())
 		queue_redraw()
 	if Input.is_action_just_pressed(&"debug_panel"):
 		debug = not debug
@@ -122,6 +127,8 @@ func _control(action: String, x: int) -> void:
 
 
 func _draw() -> void:
+	draw_rect(Rect2(243, 7, 71, 19), PANEL)
+	font.write(self, tr("PAD_DASH" if pad else "KB_MENU") + " " + tr("HOME"), 246, 11, TEXT)
 	var title := tr("GOAL" if complete else "STAGE")
 	var length := font.width(title)
 	draw_rect(Rect2(6, 7, length + 28, 19), PANEL)
