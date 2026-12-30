@@ -1,0 +1,57 @@
+extends RefCounted
+## Adventure-only changes. Never mutate the shared training resources.
+const Relics = preload("res://run/relics.gd")
+const Fighter = preload("res://combat/swordsman.gd")
+const Rules = preload("res://combat/rules.gd")
+const Strike = preload("res://combat/strike.gd")
+var charms: Relics
+var spec: Dictionary
+
+
+func _init(room: Dictionary) -> void:
+	spec = room
+	charms = Relics.new(room.items)
+
+
+func prepare(template: Rules) -> Rules:
+	var rules := template.duplicate(true) as Rules
+	rules.foe_hp = spec.hp
+	rules.foe_damage = spec.damage
+	rules.recover = 35 - spec.tier * 3 - (5 if spec.elite else 0)
+	var pace: int = spec.tier * 2 + int(spec.elite) * 2
+	match spec.sigil:
+		0:
+			rules.rush.damage += 8
+			rules.quake.damage += 8
+			rules.cuts[2].damage -= 4
+		1: rules.foe_damage += 3
+		2:
+			rules.recharge -= 8
+			pace += 5
+		3:
+			rules.rush.damage -= 6
+			rules.quake.damage -= 6
+	rules.rush.tell_ticks -= pace
+	rules.quake.tell_ticks -= pace
+	charms.prepare(rules)
+	return rules
+
+
+func start(f: Fighter, foe: Node2D) -> void:
+	foe.configure(spec.style, spec.elite, spec.opening, spec.tier)
+	f.health = spec.life
+	if spec.slot >= 0:
+		f.stored = f.rules.rush if spec.slot == 0 else f.rules.quake
+		f.body.get_node("Hero").imprint = f.stored
+	charms.enter(f)
+
+
+func contact(f: Fighter) -> Strike:
+	var hit := charms.strike(f)
+	if f.mode == Fighter.Mode.CUT:
+		if spec.sigil == 1 and f.index == 2:
+			f.health = mini(f.rules.max_hp,f.health+2)
+		if spec.sigil == 3 and f.stored:
+			hit = hit.duplicate() as Strike
+			hit.damage += 3
+	return hit

@@ -5,6 +5,11 @@ const Knight = preload("res://combat/swordsman.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const Rune = preload("res://art/resonance.gd")
 const ROWS := ["RESUME", "SHAKE", "SOUND", "ASSIST", "DRILL", "LANG", "DEBUG", "RETRY", "HOME"]
+const ADVENTURE := ["RESUME", "SHAKE", "SOUND", "ASSIST", "BUILD", "LANG", "DEBUG", "HOME"]
+var rows := ROWS
+var listing := false
+var heal_left := 0
+var healed := 0
 const BAR := ["MOVE", "JUMP", "CUT", "DASH", "COUNTER", "MENU"]
 const ACTIONS := [&"move_right", &"jump", &"slash", &"evade", &"counter", &"options"]
 const OPTIONS_RECT := Rect2(84, 27, 152, 135)
@@ -26,6 +31,8 @@ var nav := preload("res://ui/navigation.gd").new()
 
 func setup(parent: Node2D) -> void:
 	arena = parent
+	if parent.encounter:
+		rows = ADVENTURE
 	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
 		arena.shake = clampi(int(_config.get_value("duel", "shake", 1)), 0, 2)
@@ -47,6 +54,7 @@ func _option(key: String, direction := 1) -> void:
 			arena.set_paused(not arena.paused)
 		"RESUME": arena.set_paused(false)
 		"RETRY": arena.restart()
+		"BUILD": listing = true
 		"HOME":
 			_release()
 			get_tree().change_scene_to_file("res://levels/front.tscn")
@@ -81,6 +89,15 @@ func _release() -> void:
 		_pointer = &""
 
 
+func _exit_tree() -> void:
+	_release()
+
+
+func heal(amount: int) -> void:
+	heal_left = 52
+	healed = amount
+
+
 func _click(point: Vector2) -> void:
 	var x := 5
 	var gap := bar_gap()
@@ -102,10 +119,14 @@ func _click(point: Vector2) -> void:
 
 
 func handle(event: InputEvent) -> bool:
+	if listing:
+		if event.is_pressed() and not event.is_echo():
+			listing = false
+		return true
 	if arena.paused and not nav.accepts(event):
 		return true
 	if event is InputEventMouseMotion:
-		if arena.paused and OPTIONS_RECT.has_point(event.position):
+		if arena.paused and _inside(event.position):
 			selected = int((event.position.y - OPTIONS_RECT.position.y) / 15)
 		return false
 	if event is InputEventMouseButton:
@@ -113,8 +134,8 @@ func handle(event: InputEvent) -> bool:
 		if not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_release()
 		if arena.paused:
-			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and OPTIONS_RECT.has_point(event.position):
-				_option(ROWS[int((event.position.y - OPTIONS_RECT.position.y) / 15)])
+			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _inside(event.position):
+				_option(rows[int((event.position.y - OPTIONS_RECT.position.y) / 15)])
 			return true
 		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			if not arena.debug and Rect2(6, 34, 85, 20).has_point(event.position):
@@ -147,21 +168,25 @@ func handle(event: InputEvent) -> bool:
 		_option("SOUND")
 	if arena.paused:
 		if event.is_action_pressed(&"ui_down"):
-			selected = (selected + 1) % ROWS.size()
+			selected = (selected + 1) % rows.size()
 		elif event.is_action_pressed(&"ui_up"):
-			selected = posmod(selected - 1, ROWS.size())
+			selected = posmod(selected - 1, rows.size())
 		elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
-			_option(ROWS[selected])
+			_option(rows[selected])
 		elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade"):
 			_option("RESUME")
 		elif selected in [1, 2] and (event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right")):
-			_option(ROWS[selected], -1 if event.is_action_pressed(&"ui_left") else 1)
+			_option(rows[selected], -1 if event.is_action_pressed(&"ui_left") else 1)
 		return true
 	return false
 
 
 func _label(s: String, x: int, y: int, col := IVORY) -> void:
 	font.write(self, s, x, y, col)
+
+
+func _inside(point: Vector2) -> bool:
+	return OPTIONS_RECT.has_point(point) and point.y < 27 + 15 * rows.size()
 
 
 func _center(s: String, x: int, y: int, col := IVORY) -> void:
@@ -206,6 +231,8 @@ func _life(right: bool, health: int, full: int) -> void:
 	var x := 191 if right else 9
 	var tint := RED if right else MINT
 	var name_text := tr("FOE" if right else "HERO")
+	if right and arena.encounter:
+		name_text = tr("ENEMY_" + str(arena.encounter.spec.style))
 	var hp := tr("HP") % health
 	var side := -1 if right else 1
 	var tail := edge + side * 120
@@ -231,11 +258,23 @@ func _life(right: bool, health: int, full: int) -> void:
 
 func _panel() -> void:
 	draw_rect(Rect2(0, 0, 320, 180), Color("060b19af"))
+	if listing:
+		draw_rect(Rect2(12, 14, 296, 152), INK)
+		_center(tr("BUILD"),160,21,GOLD)
+		var spec: Dictionary = arena.encounter.spec
+		if spec.items.is_empty():
+			_center(tr("NO_RELICS"),160,68,IVORY)
+		for i in spec.items.size():
+			var suffix := str(spec.items[i])
+			_label(tr("R" + suffix),18,39+i*17,GOLD)
+			_label(tr("D" + suffix),83,39+i*17,IVORY)
+		_center(tr(["PULSE","HUNGER","STORM","SILENCE"][spec.sigil]),160,147,MINT)
+		return
 	draw_rect(Rect2(78, 9, 164, 162), GOLD)
 	draw_rect(Rect2(79, 10, 162, 160), Color("0c192e"))
 	_center(tr("MENU"), 160, 12, GOLD)
-	for i in ROWS.size():
-		var key: String = ROWS[i]
+	for i in rows.size():
+		var key: String = rows[i]
 		var y := 29 + i * 15
 		if selected == i:
 			draw_rect(Rect2(84, y - 2, 152, 15), Color("294456"))
@@ -291,7 +330,13 @@ func _imprint(f: Knight) -> void:
 		draw_rect(Rect2(35 + w, 39, hint - 5, 11), ink)
 		_label(key, 38 + w, 39, INK)
 		draw_rect(Rect2(8, 53, 26 + w + hint, 1), ink)
-	if arena.foe.state == Warden.Mode.WATCH:
+	if arena.encounter:
+		var primed: int = arena.encounter.charms.primed()
+		if heal_left or primed >= 0:
+			var buff := tr("HP_GAIN") % healed if heal_left else tr("R"+str(primed))
+			draw_rect(Rect2(5,56,12+font.width(buff),15),INK)
+			_label(buff,11,58,MINT)
+	elif arena.foe.state == Warden.Mode.WATCH:
 		var mode := tr(Warden.Drill.keys()[arena.foe.drill])
 		var tab := _key("DRILL")
 		var left := 304 - font.width(mode) - font.width(tab)
@@ -316,7 +361,7 @@ func _feedback() -> void:
 		if arena.message in [&"PERFECT", &"COUNTER_HIT", &"CASTING"]:
 			ink = MINT
 	elif arena.foe.state == Warden.Mode.WATCH:
-		line = tr("TEACH") % _key("DASH")
+		line = tr("STARTER") % [_key("CUT"), _key("DASH")] if arena.encounter else tr("TEACH") % _key("DASH")
 	if line.is_empty():
 		return
 	var half := int(font.width(line) / 2.0) + 9
@@ -358,7 +403,12 @@ func _draw() -> void:
 	var w := roundi(58 * (1.0 - float(f.cooldown) / f.rules.recharge))
 	draw_rect(Rect2(9, 27, w, 2), GOLD if f.cooldown else MINT)
 	draw_rect(Rect2(135, 7, 50, 18), INK)
-	_center(tr("SCORE") % mini(999, arena.wins), 160, 10, GOLD)
+	if arena.encounter:
+		_center(tr("RUN_FOES") % (arena.encounter.spec.stage + 1), 160, 10, GOLD)
+		if not arena.paused:
+			heal_left = maxi(0,heal_left-1)
+	else:
+		_center(tr("SCORE") % mini(999, arena.wins), 160, 10, GOLD)
 	_bar()
 	if not arena.debug:
 		_imprint(f)

@@ -4,6 +4,10 @@ const Fighter = preload("res://combat/swordsman.gd")
 const Rules = preload("res://combat/rules.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
+const Encounter = preload("res://run/encounter.gd")
+signal settled(victory: bool)
+signal finished
+var encounter: Encounter
 const START := Vector2(91, 139)
 const POST := Vector2(227, 139)
 
@@ -37,6 +41,9 @@ var last_move := &""
 
 
 func _ready() -> void:
+	if encounter:
+		rules = encounter.prepare(rules)
+		theme_index = encounter.spec.region
 	if next_theme >= 0:
 		theme_index = next_theme
 		next_theme = -1
@@ -93,6 +100,8 @@ func _notice(key: StringName, ticks: int) -> void:
 
 
 func request_counter() -> void:
+	if fighter.health == 0 or foe.health == 0:
+		return
 	if fighter.stored != null:
 		fighter.press(&"counter")
 	elif fighter.mode != Fighter.Mode.CAST and fighter.health > 0 and foe.health > 0:
@@ -100,6 +109,8 @@ func request_counter() -> void:
 
 
 func cycle_drill() -> void:
+	if encounter:
+		return
 	foe.drill = (foe.drill + 1) % Warden.Drill.size()
 	restart()
 	_notice([&"ALTERNATE", &"RUSH", &"QUAKE"][foe.drill], 60)
@@ -123,6 +134,8 @@ func restart(reset_count := true) -> void:
 		counters = 0
 		perfects = 0
 	foe.reset(rules, POST, true)
+	if encounter:
+		encounter.start(fighter,foe)
 	foe.show()
 	freeze = 0
 	focus = 0
@@ -156,7 +169,7 @@ func set_paused(value: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if fighter == null or hud.handle(event) or paused:
 		return
-	if event.is_action_pressed(&"restart"):
+	if not encounter and event.is_action_pressed(&"restart"):
 		restart()
 		return
 	if event.is_action_pressed(&"drill"):
@@ -202,11 +215,16 @@ func _physics_process(dt: float) -> void:
 	if _hold_tick():
 		return
 	var axis := Input.get_axis(&"move_left", &"move_right")
-	if foe.state == Warden.Mode.WATCH and (axis or fighter.slash_queue or fighter.dash_queue or fighter.jump_queue):
+	if foe.state == Warden.Mode.WATCH and (axis or fighter.slash_queue or fighter.dash_queue or fighter.jump_queue or fighter.counter_queue):
 		foe.enter(Warden.Mode.CHASE)
+	if encounter and foe.state == Warden.Mode.DEAD:
+		# Keep the secured imprint untouched throughout the victory animation.
+		fighter.clear_inputs()
 	fighter.step(dt, axis, Input.is_action_pressed(&"jump"), foe.position.x)
 	if fighter.mode == Fighter.Mode.DOWN:
-		if fighter.frame >= 90:
+		if fighter.frame >= 72 and encounter:
+			_complete()
+		elif fighter.frame >= 90:
 			restart(false)
 		return
 	var was_gold := foe.gold()
@@ -218,7 +236,9 @@ func _physics_process(dt: float) -> void:
 			fx.burst(foe.position - Vector2(0, 15), -foe.facing, 0, 2)
 			sound.play("break")
 			foe.hide()
-		if foe.frame >= 100:
+		if foe.frame >= 64 and encounter:
+			_complete()
+		elif foe.frame >= 100:
 			restart(false)
 		return
 	if streak_left > 0:
@@ -227,6 +247,14 @@ func _physics_process(dt: float) -> void:
 		streak = 0
 	_separate()
 	_resolve()
+
+
+func _complete() -> void:
+	set_physics_process(false)
+	set_process_input(false)
+	hud._release()
+	sound.stop()
+	finished.emit()
 
 
 func _separate() -> void:
@@ -245,7 +273,12 @@ func _resolve() -> void:
 		fighter.connected = true
 		var counter := fighter.mode == Fighter.Mode.CAST
 		var direction := 1 if foe.position.x >= hero.position.x else -1
-		var amount := foe.take_hit(fighter.move, direction, counter)
+		var before := fighter.health
+		var guarded := foe.armored()
+		var hit := encounter.contact(fighter) if encounter else fighter.move
+		var amount := foe.take_hit(hit, direction, counter)
+		if fighter.health > before:
+			hud.heal(fighter.health - before)
 		freeze = fighter.move.freeze
 		streak += 1
 		streak_left = 48
@@ -254,14 +287,18 @@ func _resolve() -> void:
 		fx.burst(at, direction, amount, 3 if counter else fighter.index)
 		if counter:
 			counters += 1
-			_notice(&"COUNTER_HIT", 32)
+			_notice(&"BREAK" if encounter and guarded else &"COUNTER_HIT", 32)
 			sound.play("impact", 0.84 if fighter.casting.radial() else 1.0)
 		else:
 			sound.play("heavy" if fighter.index == 2 else "strike", 1.16 if fighter.index == 1 else 1.0)
 		if foe.health == 0:
 			wins += 1
-			fighter.stored = null
-			hero.get_node("Hero").imprint = null
+			if encounter:
+				encounter.charms.win(fighter)
+				settled.emit(true)
+			else:
+				fighter.stored = null
+				hero.get_node("Hero").imprint = null
 			fighter.clear_inputs()
 			return
 	if foe.state != Warden.Mode.LUNGE or foe.spent:
@@ -282,10 +319,17 @@ func _resolve() -> void:
 			_notice(&"EARLY", 35)
 		return
 	var knockback := foe.facing
+	if encounter and encounter.charms.on_hurt(fighter):
+		freeze = 6
+		_notice(&"R10", 58)
+		sound.play("capture")
+		return
 	if foe.technique.radial():
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	fighter.take_hit(knockback)
+	if encounter and not fighter.health:
+		settled.emit(false)
 	freeze = maxi(freeze, 4)
 	streak = 0
 	streak_left = 0
@@ -295,6 +339,8 @@ func _resolve() -> void:
 
 func _perfect() -> void:
 	var acquired := fighter.capture(foe.technique)
+	if encounter:
+		encounter.charms.on_perfect(fighter, acquired)
 	perfects += 1
 	if acquired:
 		captures += 1

@@ -135,6 +135,26 @@ const ART := {
 		".#og#g#g#",
 		"..######.",
 	],
+	"plate": [
+		"...www...",
+		"wwwdddwww",
+		"wdddwdddw",
+		"wddwwwddw",
+		".wddwddw.",
+		".wddwddw.",
+		"..wdddw..",
+		"...wdw...",
+		"....w....",
+	],
+	"badge": [
+		"y.........y",
+		"gy.......yg",
+		".gy..w..yg.",
+		"..g.ygy.g..",
+		"...ogwgo...",
+		"....ogo....",
+		".....o.....",
+	],
 	"cloak": [
 		"..................######",
 		"...............###yrraar",
@@ -315,15 +335,25 @@ func _anticipation() -> float:
 
 
 func _recover() -> float:
-	return smoothstep(0.17, 0.92, float(actor.frame) / maxi(1, actor.rules.recover))
+	return smoothstep(0.17, 0.92, float(actor.frame) / maxi(1, actor.rest_ticks()))
+
+
+func _retreating() -> bool:
+	return actor.state == Warden.Mode.CHASE and actor.pattern != null and actor.pattern.retreating
+
+
+func _stride() -> Vector4i:
+	if _retreating():
+		return WALK[posmod(-actor.frame, WALK.size())]
+	return WALK[(actor.frame / 3) % WALK.size()]
 
 
 func _neck() -> Vector2:
 	var f := actor.frame
 	match actor.state:
 		Warden.Mode.CHASE:
-			var feet: Vector4i = WALK[(f / 3) % WALK.size()]
-			return Vector2(1, 1 - (feet.y + feet.w) * 0.5)
+			var feet := _stride()
+			return Vector2(-2 if _retreating() else 1, 1 - (feet.y + feet.w) * 0.5)
 		Warden.Mode.TELL:
 			var target := Vector2(0, -1) if actor.technique.radial() else Vector2(-4, 3)
 			return target * _anticipation() + Vector2(0, 1 if actor.gold() else 0)
@@ -345,6 +375,8 @@ func _remaining_reach() -> float:
 
 
 func _weapon(shift: int) -> Vector3:
+	if _retreating():
+		return Vector3(10, -16 + shift, -35)
 	var f := actor.frame
 	var quake := actor.technique.radial()
 	match actor.state:
@@ -385,6 +417,10 @@ func _draw_weapon(grip: Vector3, ink: Color) -> void:
 		draw_line(Vector2(-8, 8), Vector2(7, 8), Rune.LIGHT, 2)
 	if actor.gold():
 		Rune.star(self, Vector2(0, 7), 7, Rune.LIGHT)
+	elif actor.pattern != null and actor.pattern.link_ready:
+		# Twin embers on the weapon give advance notice of the elite follow-up.
+		for side in [-1, 1]:
+			Rune.star(self, Vector2(side * 6, 7), 3, Color("ff7044"))
 	draw_set_transform(Vector2.ZERO, 0, face)
 	draw_texture(_art.fist, p + Vector2(-4, -3), ink)
 
@@ -407,8 +443,8 @@ func _draw() -> void:
 	var slope := 0.17
 	var feet := Vector4i(-6, 0, 5, 0)
 	if mode == Warden.Mode.CHASE:
-		feet = WALK[(f / 3) % WALK.size()]
-		slope = -0.08
+		feet = _stride()
+		slope = 0.12 if _retreating() else -0.08
 	elif mode == Warden.Mode.LUNGE:
 		slope = -0.26
 		feet = Vector4i(-7, 0, 8, 0)
@@ -437,3 +473,8 @@ func _draw() -> void:
 	var height := 42 if _style == Livery.BELL else 39
 	draw_texture(_crest, head + Vector2(-13, -height), ink)
 	_draw_weapon(grip, ink)
+	if actor.pattern != null and not dead:
+		if actor.pattern.elite:
+			draw_texture(_art.badge, head + Vector2(-4, -39), ink)
+		if actor.pattern.plate:
+			draw_texture(_art.plate, body + Vector2(-4, -17), Color("adfcff"))

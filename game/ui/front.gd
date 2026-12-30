@@ -5,7 +5,7 @@ const Navigation = preload("res://ui/navigation.gd")
 const Rune = preload("res://art/resonance.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const WOOD := "res://levels/cinderwood.tscn"
-const ITEMS := ["PRACTICE", "STAGE", "EXIT"]
+const ITEMS := ["EXPLORE", "PRACTICE", "STAGE", "RECORDS", "EXIT"]
 const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "BACK"]
 const NIGHT := Color("080d20ef")
 const GOLD := Color("ffc358")
@@ -60,6 +60,10 @@ func _back() -> void:
 
 func _activate() -> void:
 	match _rows()[selected]:
+		"EXPLORE", "RECORDS":
+			preload("res://run/expedition.gd").records = _rows()[selected] == "RECORDS"
+			leaving = true
+			get_tree().change_scene_to_file("res://levels/expedition.tscn")
 		"PRACTICE":
 			picking = true
 			selected = 0

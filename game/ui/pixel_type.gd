@@ -1,6 +1,7 @@
 extends RefCounted
 ## Original 5x7 Latin and 11x11 Chinese bitmap glyphs. No system font fallback.
 const LATIN := {
+	"+":[0,4,4,31,4,4,0], "/":[1,1,2,4,8,16,16], "<":[1,2,4,8,4,2,1], ">":[16,8,4,2,4,8,16],
 	"A":[14,17,17,31,17,17,17], "B":[30,17,17,30,17,17,30], "C":[15,16,16,16,16,16,15],
 	"D":[30,17,17,17,17,17,30], "E":[31,16,16,30,16,16,31], "F":[31,16,16,30,16,16,16],
 	"G":[15,16,16,23,17,17,15], "H":[17,17,17,31,17,17,17], "I":[31,4,4,4,4,4,31],
@@ -289,8 +290,9 @@ static var glyphs := {}
 func _init() -> void:
 	if not glyphs.is_empty():
 		return
-	for ch in Pen.PATHS:
-		glyphs[ch] = ImageTexture.create_from_image(Pen.stamp(Pen.PATHS[ch]))
+	for paths in [Pen.PATHS,preload("res://ui/path_type.gd").PATHS,preload("res://ui/relic_type.gd").PATHS]:
+		for ch in paths:
+			glyphs[ch] = ImageTexture.create_from_image(Pen.stamp(paths[ch]))
 	for font in [LATIN, HAN]:
 		for ch in font:
 			var wide := HAN.has(ch)

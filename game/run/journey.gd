@@ -1,0 +1,220 @@
+extends RefCounted
+## Only the entrance to a room is durable. All random choices are pure functions of
+## the contract seed, room and salt. Opening a menu never advances the RNG.
+const Store = preload("res://run/save_store.gd")
+const LAST := 6
+const TIERS := 5
+const ITEM_COUNT := 12
+const MAX_HP := 100
+const RIVAL_HP := [78, 98, 116, 132, 148, 166, 320]
+const DAMAGE := [12, 13, 14, 14, 15, 16, 18]
+const MAX_HISTORY := 8
+const SIGILS := ["PULSE", "HUNGER", "STORM", "SILENCE"]
+const STOPS := ["ROUTE", "FIGHT", "REWARD", "CROSS", "TRAIL", "FALLEN"]
+var profile := {"schema":1, "played":0, "won":0, "best":0, "unlocked":1,
+	"catalog":0, "last":0, "history":[], "active":{}}
+var result := {}
+var store: Store
+var problem: Error = OK
+var recovered := false
+var run: Dictionary:
+	get: return profile.active
+
+
+func _init(prefix := "user://chime") -> void:
+	if prefix.is_empty():
+		return
+	store = Store.new(prefix, valid)
+	var old := store.read_snapshot()
+	problem = store.last_error
+	recovered = store.recovered
+	if not old.is_empty():
+		profile = old
+
+
+static func _numbers(d: Dictionary, keys: Dictionary) -> bool:
+	for key in keys:
+		var n = d.get(key)
+		if not n is int or n < keys[key][0] or n > keys[key][1]:
+			return false
+	return true
+
+
+static func valid(data: Dictionary) -> bool:
+	if not _numbers(data, {"schema":[1,1],"played":[0,99999999],"won":[0,99999999],
+			"best":[0,99999999],"unlocked":[1,TIERS-1],"catalog":[0,4095],"last":[0,999999]}):
+		return false
+	if data.won > data.played or not data.get("history") is Array or data.history.size() > MAX_HISTORY:
+		return false
+	for line in data.history:
+		if not line is Dictionary or not _numbers(line,{"seed":[1,999999],"tier":[0,4],"cleared":[0,7],"score":[0,99999999]}):
+			return false
+	var r = data.get("active")
+	if not r is Dictionary:
+		return false
+	if r.is_empty():
+		return true
+	if not _numbers(r, {"seed":[1,999999],"tier":[0,data.unlocked],"stage":[0,LAST],
+			"hp":[1,100],"slot":[-1,1],"score":[0,99999999],"stars":[0,9],"perfect":[0,99999999],
+			"casts":[0,99999999],"retries":[0,99999999],"lives":[0,2],"risks":[0,6]}):
+		return false
+	if not r.get("room") in STOPS or not r.get("elite") is bool or not r.get("items") is Array:
+		return false
+	if r.room == "FALLEN" and r.stage < LAST and r.lives == 0:
+		return false
+	if r.elite and (r.room not in ["FIGHT","FALLEN","REWARD"] or r.stage == LAST):
+		return false
+	if (r.room == "REWARD" and r.stage == LAST) or (r.room in ["CROSS","TRAIL"] and r.stage not in [2,4,6]):
+		return false
+	if r.items.size() > r.stage:
+		return false
+	for id in r.items:
+		if not id is int or id < 0 or id >= ITEM_COUNT or r.items.count(id) != 1:
+			return false
+	return true
+
+
+func save() -> void:
+	if store:
+		problem = store.write(profile)
+
+
+func begin(code: int, tier: int) -> void:
+	assert(code >= 1 and code <= 999999 and tier <= profile.unlocked and tier >= 0)
+	result = {}
+	profile.last = code
+	profile.played += 1
+	profile.active = {
+		"seed":code,"tier":tier,"stage":0,"room":"ROUTE","hp":MAX_HP,"slot":-1,
+		"items":[],"stars":0,"score":0,"perfect":0,"casts":0,"retries":0,
+		"lives":2 if tier == 0 else 1,"elite":false,"risks":0}
+	save()
+
+
+func region() -> int:
+	return int(run.stage / 2.0)
+
+
+func sigil() -> int:
+	return int(run.seed) % SIGILS.size()
+
+
+func roll(salt: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(run.seed) * 719 + int(run.stage) * 101 + salt
+	return rng.randi()
+
+
+func opponent(hard: bool) -> Dictionary:
+	var stage: int = run.stage
+	var tier: int = run.tier
+	var boss := stage == LAST
+	var style := 2 if boss else (roll(0) % 2 + int(hard)) % 2
+	var opening := (roll(1) % 2 + int(hard)) % 2
+	var hp: int = RIVAL_HP[stage] + (26 if hard else 0)
+	var damage: int = DAMAGE[stage] + (2 if hard else 0)
+	return {"style":style, "opening":opening, "tier":tier, "elite":hard,
+		"hp":roundi(hp * (1.0 + 0.135*tier)), "damage":damage + tier*2,
+		"region":region(), "stage":stage, "slot":run.slot, "items":run.items.duplicate(),
+		"life":run.hp,"sigil":sigil()}
+
+
+func enter(hard: bool) -> void:
+	assert(run.room == "ROUTE")
+	run.elite = hard and run.stage < LAST
+	run.room = "FIGHT"
+	save()
+
+
+func win(hp: int, slot: int, perfect: int, casts: int) -> void:
+	assert(run.room == "FIGHT")
+	run.hp = clampi(hp + (0 if run.elite or run.stage == LAST else 10), 1, MAX_HP)
+	run.slot = slot
+	run.perfect += perfect
+	run.casts += casts
+	run.risks += int(run.elite)
+	run.score += 100 + run.tier * 40 + int(run.elite) * 100 + mini(150,perfect * 8 + casts * 14)
+	if run.stage == LAST:
+		finish(true)
+	else:
+		run.room = "REWARD"
+		save()
+
+
+func offers() -> Array:
+	var bag := []
+	for i in ITEM_COUNT:
+		if not run.items.has(i):
+			bag.append(i)
+	var choices := []
+	for i in (3 if run.elite else 2):
+		choices.append(bag.pop_at(roll(7+i) % bag.size()))
+	return choices
+
+
+func choose(id: int) -> void:
+	assert(run.room == "REWARD" and (id == -1 or offers().has(id)))
+	if id == -1:
+		run.hp = mini(MAX_HP,run.hp+28)
+	else:
+		run.items.append(id)
+		profile.catalog |= 1 << id
+	run.stage += 1
+	run.elite = false
+	run.room = "CROSS" if run.stage % 2 == 0 else "ROUTE"
+	save()
+
+
+func explore() -> void:
+	assert(run.room == "CROSS")
+	run.room = "TRAIL"
+	save()
+
+
+func arrive(stars: int) -> void:
+	assert(run.room in ["CROSS","TRAIL"] and stars >= 0 and stars <= 3)
+	run.stars += stars
+	run.score += stars * 55
+	run.hp = mini(MAX_HP,run.hp + (8+stars*6 if run.room == "TRAIL" else 0))
+	if stars == 3 and run.stage < LAST:
+		run.lives = mini(2,run.lives+1)
+	if run.stage == LAST:
+		run.hp = maxi(run.hp,60)
+	run.room = "ROUTE"
+	save()
+
+
+func lose() -> void:
+	assert(run.room == "FIGHT")
+	if run.stage != LAST and run.lives == 0:
+		finish(false)
+		return
+	run.room = "FALLEN"
+	save()
+
+
+func retry() -> void:
+	assert(run.room == "FALLEN")
+	run.room = "FIGHT"
+	run.retries += 1
+	if run.stage != LAST:
+		run.lives -= 1
+	run.score = maxi(0,run.score - 50)
+	save()
+
+
+func finish(victory: bool) -> void:
+	result = run.duplicate(true)
+	result.victory = victory
+	result.unlocked = false
+	if victory:
+		profile.won += 1
+		result.score += 500 + result.hp * 2
+		if run.tier == profile.unlocked and profile.unlocked < TIERS-1:
+			profile.unlocked += 1
+			result.unlocked = true
+	profile.best = maxi(profile.best, result.score)
+	profile.history.push_front({"seed":run.seed,"tier":run.tier,"cleared":7 if victory else run.stage,"score":result.score})
+	profile.history.resize(mini(MAX_HISTORY,profile.history.size()))
+	profile.active = {}
+	save()

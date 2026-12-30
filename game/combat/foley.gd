@@ -4,15 +4,17 @@ const RATE := 24000
 const POOL := 8
 const TYPES := ["swipe", "strike", "heavy", "dash", "warn", "hurt", "break",
 	"cue", "capture", "release", "impact"]
-var sounds := {}
+static var _bank := {}
+var sounds := _bank
 var voices: Array[AudioStreamPlayer] = []
 var volume := 1
 var _cursor := 0
 
 
 func _ready() -> void:
-	for key in TYPES:
-		sounds[key] = _render(key)
+	if sounds.is_empty():
+		for key in TYPES:
+			sounds[key] = _render(key)
 	for i in POOL:
 		var player := AudioStreamPlayer.new()
 		add_child(player)

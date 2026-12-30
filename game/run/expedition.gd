@@ -1,0 +1,250 @@
+extends Node2D
+## Screen coordinator. Re-entering a battle always starts at its saved doorway.
+const Journey = preload("res://run/journey.gd")
+const Duel = preload("res://levels/sparring.tscn")
+const Encounter = preload("res://run/encounter.gd")
+const Words = preload("res://ui/words.gd")
+static var records := false
+var trip: Journey
+var chamber: Node2D
+var choices := []
+var page := ""
+var cursor := 0
+var tier := 0
+var code := 0
+var fresh := 0
+var daily := 0
+var book := 0
+var lock := 0
+var pad := false
+var nav := preload("res://ui/navigation.gd").new()
+@onready var ui := $Routes
+
+
+func _ready() -> void:
+	Words.install()
+	var cfg := ConfigFile.new()
+	if cfg.load(Words.SETTINGS) == OK:
+		$Sound.volume = clampi(int(cfg.get_value("duel","sound",1)),0,2)
+	pad = not Input.get_connected_joypads().is_empty()
+	if not trip:
+		trip = Journey.new()
+	tier = trip.run.tier if not trip.run.is_empty() else 0
+	fresh = randi_range(1,999999)
+	daily = 1 + (Time.get_date_string_from_system(true).hash() % 999999)
+	if records:
+		_show("RECORDS")
+	else:
+		_show("LOBBY")
+	records = false
+
+
+func _process(_dt: float) -> void:
+	lock = maxi(0,lock-1)
+
+
+func _show(where: String) -> void:
+	page = where
+	choices = []
+	cursor = 0
+	lock = 3
+	$World.visible = true
+	$World.set_process(true)
+	ui.visible = true
+	var r := trip.run
+	match where:
+		"LOBBY":
+			if not r.is_empty():
+				choices.append("RESUME")
+			choices.append_array(["RUN_NEW","RUN_DAILY"])
+			if trip.profile.last > 0:
+				choices.append("RUN_LAST")
+			choices.append("LEVEL")
+		"OVERWRITE":
+			choices = ["BACK","REPLACE"]
+			$World.set_theme_index(3)
+		"ROUTE":
+			$World.set_theme_index(trip.region())
+			choices = ["ENEMY_2"] if r.stage == Journey.LAST else ["CALM","RISK"]
+		"REWARD":
+			$Sound.play("capture",1.16)
+			choices = trip.offers()
+			if r.hp < Journey.MAX_HP:
+				choices.append(-1)
+		"CROSS": choices = ["PATH_GO","SKIP"]
+		"FALLEN": choices = ["AGAIN","END_RUN"]
+		"RESULT":
+			$Sound.play("capture" if trip.result.victory else "break")
+			choices = ["RUN_NEW", "RUN_LAST", "HOME"]
+		"RECORDS": choices = ["BOOK","HOME"]
+		"BOOK": choices = ["PREV","NEXT","BACK"]
+	ui.queue_redraw()
+
+
+func _start() -> void:
+	trip.begin(code,tier)
+	_advance()
+
+
+func _advance() -> void:
+	if chamber:
+		chamber.queue_free()
+		chamber = null
+	if trip.run.is_empty():
+		_show("RESULT")
+		return
+	var room: String = trip.run.room
+	$World.set_theme_index(trip.region())
+	if room not in ["FIGHT","TRAIL"]:
+		_show(room)
+		return
+	page = room
+	ui.visible = false
+	$World.visible = false
+	$World.set_process(false)
+	if room == "FIGHT":
+		chamber = Duel.instantiate()
+		chamber.encounter = Encounter.new(trip.opponent(trip.run.elite))
+		chamber.settled.connect(_settle)
+		chamber.finished.connect(_advance, CONNECT_DEFERRED)
+		chamber.get_node("Interface/HUD").pad = pad
+	else:
+		var scene := load("res://levels/pilgrimage.tscn") as PackedScene
+		chamber = scene.instantiate()
+		chamber.layout_seed = trip.roll(39)
+		chamber.region = trip.region() - 1
+		chamber.completed.connect(_arrive, CONNECT_DEFERRED)
+		chamber.abandoned.connect(_home, CONNECT_DEFERRED)
+	add_child(chamber)
+
+
+func _settle(victory: bool) -> void:
+	if victory:
+		var stored = chamber.fighter.stored
+		trip.win(chamber.fighter.health, stored.kind if stored else -1, chamber.perfects, chamber.counters)
+	else:
+		trip.lose()
+
+
+func _arrive(stars: int) -> void:
+	trip.arrive(stars)
+	_advance()
+
+
+func _home() -> void:
+	get_tree().change_scene_to_file("res://levels/front.tscn")
+
+
+func _back() -> void:
+	if page == "BOOK":
+		_show("RECORDS")
+	elif page == "OVERWRITE":
+		_show("LOBBY")
+	else:
+		_home()
+
+
+func choice_code(action: String) -> int:
+	match action:
+		"RUN_LAST": return trip.profile.last
+		"RUN_DAILY": return daily
+		"RESUME": return trip.run.seed
+	return fresh
+
+
+func _activate() -> void:
+	var action = choices[cursor]
+	$Sound.play("cue",1.3)
+	if page == "REWARD":
+		trip.choose(action)
+		_advance()
+		return
+	match action:
+		"HOME": _home()
+		"BACK": _back()
+		"RESUME": _advance()
+		"RUN_NEW","RUN_DAILY","RUN_LAST":
+			if page == "RESULT" and action == "RUN_NEW":
+				fresh = randi_range(1,999999)
+				_show("LOBBY")
+				return
+			code = choice_code(action)
+			if trip.run.is_empty():
+				_start()
+			else:
+				_show("OVERWRITE")
+		"REPLACE":
+			trip.finish(false)
+			_start()
+		"LEVEL": _level(1)
+		"CALM","RISK","ENEMY_2":
+			trip.enter(action == "RISK")
+			_advance()
+		"PATH_GO":
+			trip.explore()
+			_advance()
+		"SKIP": _arrive(0)
+		"AGAIN":
+			trip.retry()
+			_advance()
+		"END_RUN":
+			trip.finish(false)
+			_advance()
+		"BOOK":
+			book = 0
+			_show("BOOK")
+		"NEXT","PREV":
+			book = posmod(book + (1 if action == "NEXT" else -1), 12)
+			ui.queue_redraw()
+
+
+func _level(direction: int) -> void:
+	tier = posmod(tier + direction,trip.profile.unlocked + 1)
+	ui.queue_redraw()
+
+
+func _select(index: int) -> void:
+	if cursor != index:
+		cursor = index
+		$Sound.play("cue",0.9)
+		ui.queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if chamber or lock or not nav.accepts(event):
+		return
+	var old := pad
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		pad = false
+	if old != pad:
+		ui.queue_redraw()
+	if event is InputEventMouse:
+		var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if click and event.position.y >= 160 and event.position.x >= 244:
+			_back()
+			return
+		for i in choices.size():
+			if ui.rect(i).has_point(event.position):
+				_select(i)
+				if click:
+					_activate()
+				return
+	elif event.is_action_pressed(&"language"):
+		Words.toggle_locale()
+		ui.queue_redraw()
+	elif event.is_action_pressed(&"options") or event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade"):
+		_back()
+	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump") or event.is_action_pressed(&"slash"):
+		_activate()
+	else:
+		var vertical := int(event.is_action_pressed(&"ui_down")) - int(event.is_action_pressed(&"ui_up"))
+		var horizontal := int(event.is_action_pressed(&"ui_right")) - int(event.is_action_pressed(&"ui_left"))
+		if horizontal and page == "LOBBY":
+			_level(horizontal)
+		elif horizontal and page == "BOOK":
+			book = posmod(book + horizontal,12)
+			ui.queue_redraw()
+		elif vertical or horizontal:
+			_select(posmod(cursor + vertical + horizontal,choices.size()))
