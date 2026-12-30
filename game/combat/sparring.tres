@@ -1,0 +1,59 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://combat/strike.gd" id="1_cut"]
+[ext_resource type="Script" path="res://combat/rules.gd" id="2_rules"]
+
+[sub_resource type="Resource" id="Draw"]
+script = ExtResource("1_cut")
+windup = 3
+active = 4
+chain_at = 10
+duration = 22
+damage = 10
+reach = 28
+step_speed = 64.0
+impulse = 72.0
+stagger = 15
+freeze = 2
+
+[sub_resource type="Resource" id="Lift"]
+script = ExtResource("1_cut")
+windup = 4
+active = 4
+chain_at = 12
+duration = 24
+damage = 12
+reach = 31
+step_speed = 78.0
+impulse = 87.0
+stagger = 20
+freeze = 3
+
+[sub_resource type="Resource" id="Cleave"]
+script = ExtResource("1_cut")
+windup = 7
+active = 5
+chain_at = 29
+duration = 29
+damage = 18
+reach = 36
+step_speed = 112.0
+impulse = 222.0
+stagger = 26
+freeze = 5
+
+[resource]
+script = ExtResource("2_rules")
+cuts = Array[ExtResource("1_cut")]([SubResource("Draw"), SubResource("Lift"), SubResource("Cleave")])
+buffer = 8
+evade_ticks = 16
+i_frames = 10
+recharge = 36
+dash_speed = 254.0
+max_hp = 100
+hurt_protection = 45
+foe_hp = 80
+foe_damage = 16
+tell = 33
+threat = 46
+recover = 34

@@ -1,6 +1,18 @@
 extends RefCounted
 ## Text keys shared by HUD, controls and the debug overlay.
 const STRINGS := {
+	"HERO": ["勇者", "HERO"], "FOE": ["守卫", "WARDEN"],
+	"CUT": ["连斩", "SLASH"], "DASH": ["闪避", "DASH"],
+	"MENU": ["暂停", "MENU"], "RESUME": ["继续", "RESUME"],
+	"SHAKE": ["震动", "SHAKE"], "SOUND": ["声音", "SOUND"],
+	"OFF": ["关", "OFF"], "ON": ["开", "ON"],
+	"WIN": ["获胜", "VICTORY"], "LOSE": ["战败", "DEFEAT"],
+	"CHAIN": ["%d 连击", "%d HITS"], "SCORE": ["%d 胜", "%d WINS"],
+	"HP": ["%d", "%d"], "DAMAGE": ["DMG %d  DPS %d", "DMG %d  DPS %d"],
+	"TIMING": ["F %d  HIT %d  CD %d", "F %d  HIT %d  CD %d"],
+	"TECH": ["FPS %d  IF %d  STOP %d", "FPS %d  IF %d  STOP %d"],
+	"KB_CUT": ["J", "J"], "KB_DASH": ["K", "K"], "KB_MENU": ["ESC", "ESC"],
+	"PAD_CUT": ["X", "X"], "PAD_DASH": ["B", "B"], "PAD_MENU": ["START", "START"],
 	"STAGE": ["荧烬林道", "CINDERWOOD"],
 	"GOAL": ["晨钟已响", "BELL REACHED"],
 	"MOVE": ["移动", "MOVE"],

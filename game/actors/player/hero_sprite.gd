@@ -1,6 +1,7 @@
 extends Node2D
 ## Hand-pixelled layers use the same anchor at the soles for every frame.
 const Pixels = preload("res://art/pixels.gd")
+const Blade = preload("res://art/blade.gd")
 const PALETTE := {
 	"#": 0x100f24, "d": 0x263049, "s": 0x526184, "m": 0x89afc5,
 	"l": 0xceebec, "w": 0xfff9dc, "o": 0xff993a, "y": 0xffdc62,
@@ -40,6 +41,22 @@ var _body: Texture2D
 var _frames := 0.0
 var _mode := "IDLE"
 var _clock := 0.0
+var _combat := false
+var _cut := 0
+var _tick := 0
+var _move: Resource
+var _protect := 0
+
+
+static func dash_echo() -> Texture2D:
+	var p := Pixels.new(22, 22)
+	for rows in [HELM, BODY]:
+		var y0 := 0 if rows.size() == HELM.size() else 13
+		for y in rows.size():
+			for x in rows[y].length():
+				if rows[y][x] != ".":
+					p.dot(x + 2, y + y0, 0x5ffff2 if rows[y][x] == "#" else 0x299fcd)
+	return p.tex()
 
 
 func _ready() -> void:
@@ -58,10 +75,20 @@ func _stamp(rows: Array) -> Texture2D:
 
 
 func reset_pose() -> void:
+	_protect = 0
 	_frames = 0.0
 	_clock = 0.0
 	_mode = "IDLE"
 	scale.x = 1
+	queue_redraw()
+
+
+func combat_pose(cut: int, frame: int, move: Resource, protection: int) -> void:
+	_combat = true
+	_cut = cut
+	_tick = frame
+	_move = move
+	_protect = protection
 	queue_redraw()
 
 
@@ -91,6 +118,8 @@ func _boot(x: int, up: int) -> void:
 func _draw() -> void:
 	var running := _mode == "RUN"
 	var air := _mode in ["RISE", "FALL"]
+	var cutting := _mode == "CUT"
+	var dash := _mode == "DASH"
 	var n := int(_frames)
 	var bob := 1 if sin(_clock * 3.0) > 0.0 else 0
 	if running:
@@ -100,10 +129,24 @@ func _draw() -> void:
 	elif air:
 		bob = -1
 	var lean := 2 if running else 0
+	if cutting:
+		var age: int = _tick - _move.windup
+		lean = -2 if age < 0 else maxi(0, 4 - int(age / 3.0))
+		bob = 2 if _cut != 1 else -1
+		if _cut == 2:
+			bob = -2 if age < 0 else maxi(0, 4 - int(age / 3.0))
+	elif dash:
+		lean = 5
+		bob = 5
+	elif _mode == "HURT":
+		lean = -4
+	elif _mode == "DOWN":
+		bob = 9
+		lean = -4
 	# Pointed scarf, with a warm edge and an independently fluttering end.
-	for i in range(14 if running or air else 10):
+	for i in range(19 if dash else (14 if running or air or cutting else 10)):
 		var wave := sin(_clock * 10 - i * 0.52) * i * 0.14
-		var lift := -0.46 if _mode == "FALL" else (0.13 if running else 0.65)
+		var lift := -0.46 if _mode == "FALL" else (0.13 if running or cutting or dash else 0.65)
 		var y := -13 + bob + roundi(wave + lift * i)
 		var x := -4 - i + lean
 		var size := maxi(1, 7 - int(i * 0.48))
@@ -111,7 +154,10 @@ func _draw() -> void:
 		_rect(x, y, 1, size + 1, "b")
 		_rect(x, y, 1, size, "r")
 		_rect(x, y, 1, 1, "o")
-	if air:
+	if cutting or dash:
+		_boot(-5, 2 if dash else 0)
+		_boot(4, 0)
+	elif air:
 		_boot(-5, 2 if _mode == "RISE" else 0)
 		_boot(3, 0 if _mode == "RISE" else 2)
 	elif running:
@@ -120,6 +166,15 @@ func _draw() -> void:
 	else:
 		_boot(-3, 0)
 		_boot(2, 0)
-	draw_texture(_body, Vector2(-7 + lean, -13 + bob))
-	draw_texture(_head, Vector2(-8 + lean, -27 + bob))
+	var ink := Color.WHITE
+	if _protect > 0:
+		ink = Color(6, 4, 3) if _tick < 5 and _mode == "HURT" else Color(1, 0.8, 0.9, 0.55 if _protect % 6 < 3 else 1.0)
+	elif dash:
+		ink = Color(0.5, 1.5, 1.8, 0.9)
+	draw_texture(_body, Vector2(-7 + lean, -13 + bob), ink)
+	draw_texture(_head, Vector2(-8 + lean, -27 + bob), ink)
 	_rect(4 + lean, -10 + bob, 2, 2, "y")
+	if cutting:
+		Blade.hero(self, _cut, _tick, _move, bob)
+	elif _combat and _mode not in ["HURT", "DOWN"]:
+		Blade.sword(self, Vector2(5, -9 + bob), -2.95 if dash else -0.66, 12 if dash else 5, Color("44dcf7"))

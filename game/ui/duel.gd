@@ -1,0 +1,254 @@
+extends Node2D
+const Words = preload("res://ui/words.gd")
+const Type = preload("res://ui/pixel_type.gd")
+const Knight = preload("res://combat/swordsman.gd")
+const Warden = preload("res://actors/warden/warden.gd")
+const ROWS := ["RESUME", "SHAKE", "SOUND", "LANG", "DEBUG", "RETRY"]
+const BAR := ["MOVE", "JUMP", "CUT", "DASH", "RETRY", "MENU"]
+const ACTIONS := [&"move_right", &"jump", &"slash", &"evade", &"restart", &"options"]
+const INK := Color("080f22ed")
+const IVORY := Color("fff4ce")
+const GOLD := Color("f8b458")
+const MINT := Color("79f3dd")
+const RED := Color("fa6a51")
+const SETTINGS := "user://m2.cfg"
+var font := Type.new()
+var pad := false
+var arena
+var selected := 0
+var _pointer: StringName
+var _config := ConfigFile.new()
+var persist := true
+
+
+func setup(parent: Node2D) -> void:
+	arena = parent
+	Words.install()
+	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
+		arena.shake = clampi(int(_config.get_value("duel", "shake", 1)), 0, 2)
+		arena.sound.volume = clampi(int(_config.get_value("duel", "sound", 1)), 0, 2)
+		if _config.get_value("duel", "lang", "zh_CN") == "en":
+			TranslationServer.set_locale("en")
+	Input.joy_connection_changed.connect(_connection)
+
+
+func _connection(_device: int, connected: bool) -> void:
+	if not connected and Input.get_connected_joypads().is_empty():
+		pad = false
+		arena.set_paused(true)
+
+
+func _option(key: String, direction := 1) -> void:
+	match key:
+		"MENU":
+			selected = 0
+			arena.set_paused(not arena.paused)
+		"RESUME": arena.set_paused(false)
+		"RETRY": arena.restart()
+		"DEBUG": arena.debug = not arena.debug
+		"SHAKE": arena.shake = posmod(arena.shake + direction, 3)
+		"SOUND":
+			arena.sound.stop()
+			arena.sound.volume = posmod(arena.sound.volume + direction, 3)
+			arena.sound.play("swipe")
+		"LANG": TranslationServer.set_locale("en" if TranslationServer.get_locale() == "zh_CN" else "zh_CN")
+	if persist and key in ["SHAKE", "SOUND", "LANG"]:
+		_config.set_value("duel", "shake", arena.shake)
+		_config.set_value("duel", "sound", arena.sound.volume)
+		_config.set_value("duel", "lang", TranslationServer.get_locale())
+		if _config.save(SETTINGS) != OK:
+			push_warning("Could not save sparring preferences")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_release()
+
+
+func _release() -> void:
+	if not _pointer.is_empty():
+		Input.action_release(_pointer)
+		_pointer = &""
+
+
+func _click(point: Vector2) -> void:
+	var x := 5
+	var gap := bar_gap()
+	for i in BAR.size():
+		var w := _width(BAR[i])
+		if Rect2(x, 161, w, 19).has_point(point):
+			if i >= 4:
+				_option(BAR[i])
+			else:
+				_pointer = &"move_left" if i == 0 and point.x < x + 12 else ACTIONS[i]
+				Input.action_press(_pointer)
+				arena.fighter.press(_pointer)
+			return
+		x += w + gap
+
+
+func handle(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion:
+		if arena.paused and Rect2(90, 42, 140, 114).has_point(event.position):
+			selected = int((event.position.y - 42) / 19)
+		return false
+	if event is InputEventMouseButton:
+		pad = false
+		if not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_release()
+		if arena.paused:
+			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Rect2(90, 42, 140, 114).has_point(event.position):
+				_option(ROWS[int((event.position.y - 42) / 19)])
+			return true
+		if event.position.y >= 161:
+			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_click(event.position)
+			return true
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
+		pad = true
+	elif event is InputEventKey and event.pressed:
+		pad = false
+	if event.is_action_pressed(&"options"):
+		_release()
+		_option("MENU")
+		return true
+	if event.is_action_pressed(&"language"):
+		_option("LANG")
+	if event is InputEventKey and event.is_action_pressed(&"debug_panel"):
+		_option("DEBUG")
+	if event.is_action_pressed(&"shake"):
+		_option("SHAKE")
+	if event.is_action_pressed(&"sound"):
+		_option("SOUND")
+	if arena.paused:
+		if event.is_action_pressed(&"ui_down"):
+			selected = (selected + 1) % ROWS.size()
+		elif event.is_action_pressed(&"ui_up"):
+			selected = posmod(selected - 1, ROWS.size())
+		elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
+			_option(ROWS[selected])
+		elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade"):
+			_option("RESUME")
+		elif selected in [1, 2] and (event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right")):
+			_option(ROWS[selected], -1 if event.is_action_pressed(&"ui_left") else 1)
+		return true
+	return false
+
+
+func _label(s: String, x: int, y: int, col := IVORY) -> void:
+	font.write(self, s, x, y, col)
+
+
+func _center(s: String, x: int, y: int, col := IVORY) -> void:
+	_label(s, x - int(font.width(s) / 2.0), y, col)
+
+
+func _key(action: String) -> String:
+	return tr(("PAD_" if pad else "KB_") + action)
+
+
+func _width(action: String) -> int:
+	return font.width(_key(action)) + 9 + font.width(tr(action))
+
+
+func bar_gap() -> int:
+	var w := 0
+	for action in BAR:
+		w += _width(action)
+	return floori((310 - w) / 5.0)
+
+
+func _bar() -> void:
+	draw_rect(Rect2(0, 161, 320, 19), INK)
+	var gap := bar_gap()
+	var x := 5
+	for action in BAR:
+		var key := _key(action)
+		var w := font.width(key) + 6
+		draw_rect(Rect2(x, 165, w, 11), MINT if action == "DASH" else GOLD)
+		_label(key, x + 3, 165, INK)
+		_label(tr(action), x + w + 3, 165, IVORY)
+		x += _width(action) + gap
+
+
+func _life(right: bool, health: int, full: int) -> void:
+	var edge := 311 if right else 9
+	var x := 191 if right else 9
+	var tint := RED if right else MINT
+	var name_text := tr("FOE" if right else "HERO")
+	var hp := tr("HP") % health
+	draw_rect(Rect2(x - 3, 4, 126, 23), INK)
+	_label(name_text, edge - font.width(name_text) if right else edge, 6)
+	_label(hp, x if right else x + 120 - font.width(hp), 6, tint)
+	draw_rect(Rect2(x, 19, 120, 5), Color("3d253c"))
+	var w := ceili(120.0 * health / full)
+	var start := edge - w if right else edge
+	draw_rect(Rect2(start, 19, w, 5), Color("b32a41") if right else Color("158d88"))
+	draw_rect(Rect2(start, 19, w, 3), tint)
+	for i in range(1, 5):
+		draw_rect(Rect2(x + 24 * i, 19, 1, 5), INK)
+
+
+func _panel() -> void:
+	draw_rect(Rect2(0, 0, 320, 180), Color("060b19af"))
+	draw_rect(Rect2(84, 20, 152, 140), GOLD)
+	draw_rect(Rect2(85, 21, 150, 138), Color("0c192e"))
+	_center(tr("MENU"), 160, 26, GOLD)
+	for i in ROWS.size():
+		var key: String = ROWS[i]
+		var y := 45 + i * 19
+		if selected == i:
+			draw_rect(Rect2(90, y - 3, 140, 17), Color("294456"))
+			draw_rect(Rect2(90, y - 3, 2, 17), GOLD)
+		_label(tr(key), 101, y, GOLD if selected == i else IVORY)
+		var value := ""
+		if key in ["SHAKE", "SOUND"]:
+			var amount: int = arena.shake if key == "SHAKE" else arena.sound.volume
+			value = str(amount) if amount else tr("OFF")
+		elif key == "DEBUG":
+			value = tr("ON" if arena.debug else "OFF")
+		if not value.is_empty():
+			_label(value, 219 - font.width(value), y, MINT)
+
+
+func _debug() -> void:
+	var f: Knight = arena.fighter
+	var w: Warden = arena.foe
+	var inv := maxi(f.protection, f.rules.i_frames - f.frame if f.mode == Knight.Mode.DASH else 0)
+	draw_rect(Rect2(5, 36, 151, 40), INK)
+	_label(tr("TECH") % [Engine.get_frames_per_second(), inv, arena.freeze], 9, 37)
+	_label(tr("TIMING") % [mini(f.frame, 999), f.index + 1 if f.mode == Knight.Mode.CUT else 0, f.cooldown], 9, 49)
+	_label(tr("DAMAGE") % [arena.total, arena.dps()], 9, 61)
+	draw_set_transform(-arena.get_node("Camera").offset)
+	for rect in [f.hurt_box(), w.hurt_box()]:
+		draw_rect(rect, MINT, false, 1)
+	for rect in [f.hit_box(), w.hit_box()]:
+		if rect.has_area():
+			draw_rect(rect, Color("ff553852"))
+			draw_rect(rect, RED, false, 1)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _draw() -> void:
+	if not arena:
+		return
+	var f: Knight = arena.fighter
+	_life(false, f.health, f.rules.max_hp)
+	_life(true, arena.foe.health, f.rules.foe_hp)
+	draw_rect(Rect2(9, 27, 58, 3), INK)
+	var w := roundi(58 * (1.0 - float(f.cooldown) / f.rules.recharge))
+	draw_rect(Rect2(9, 27, w, 2), GOLD if f.cooldown else MINT)
+	draw_rect(Rect2(135, 7, 50, 18), INK)
+	_center(tr("SCORE") % mini(999, arena.wins), 160, 10, GOLD)
+	_bar()
+	if arena.streak > 1 and arena.streak_left > 0:
+		var combo := tr("CHAIN") % arena.streak
+		draw_rect(Rect2(309 - font.width(combo) - 6, 32, font.width(combo) + 9, 17), INK)
+		_label(combo, 309 - font.width(combo), 35, GOLD)
+	if f.health == 0 or arena.foe.health == 0:
+		draw_rect(Rect2(119, 51, 82, 23), INK)
+		_center(tr("LOSE" if f.health == 0 else "WIN"), 160, 57, GOLD)
+	if arena.debug:
+		_debug()
+	if arena.paused:
+		_panel()
