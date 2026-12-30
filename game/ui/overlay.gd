@@ -30,7 +30,7 @@ func _on_joy_changed(_device: int, connected: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if (event is InputEventKey and event.is_action_pressed(&"options")) or event.is_action_pressed(&"ui_cancel") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Rect2(245,7,69,19).has_point(event.position)):
+	if (event is InputEventKey and event.is_action_pressed(&"options")) or (event.is_action_pressed(&"ui_cancel") and not event.is_action_pressed(&"jump")) or (event is InputEventJoypadButton and event.is_action_pressed(&"drill")) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Rect2(245,7,69,19).has_point(event.position)):
 		if not _pointer.is_empty():
 			_set_pointer(&"")
 		get_tree().change_scene_to_file("res://levels/front.tscn")
@@ -105,8 +105,16 @@ func update_status(hero: CharacterBody2D, falls: int) -> void:
 		queue_redraw()
 
 
+func _key(action: String) -> String:
+	if action in ["MOVE","JUMP"]:
+		var custom := preload("res://run/bindings.gd").label(action.to_lower(),pad)
+		if not custom.is_empty():
+			return custom
+	return tr(("PAD_" if pad else "KB_") + action)
+
+
 func control_width(action: String) -> int:
-	return font.width(tr(("PAD_" if pad else "KB_") + action)) + 11 + font.width(tr(action))
+	return font.width(_key(action)) + 11 + font.width(tr(action))
 
 
 func _gap() -> int:
@@ -117,7 +125,7 @@ func _gap() -> int:
 
 
 func _control(action: String, x: int) -> void:
-	var key := tr(("PAD_" if pad else "KB_") + action)
+	var key := _key(action)
 	var w := font.width(key) + 7
 	draw_rect(Rect2(x, 165, w, 12), Color("664735"))
 	var active: bool = _pointer in [&"move_left", &"move_right"] if action == "MOVE" else _pointer == POINTER_ACTIONS[action]
@@ -128,7 +136,7 @@ func _control(action: String, x: int) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(243, 7, 71, 19), PANEL)
-	font.write(self, tr("PAD_DASH" if pad else "KB_MENU") + " " + tr("HOME"), 246, 11, TEXT)
+	font.write(self, tr(("PAD_DRILL" if _key("JUMP") == "B" else "PAD_DASH") if pad else "KB_MENU") + " " + tr("HOME"), 246, 11, TEXT)
 	var title := tr("GOAL" if complete else "STAGE")
 	var length := font.width(title)
 	draw_rect(Rect2(6, 7, length + 28, 19), PANEL)

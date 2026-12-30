@@ -5,7 +5,8 @@ const Navigation = preload("res://ui/navigation.gd")
 const Rune = preload("res://art/resonance.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const WOOD := "res://levels/cinderwood.tscn"
-const ITEMS := ["EXPLORE", "PRACTICE", "STAGE", "RECORDS", "EXIT"]
+const ITEMS := ["EXPLORE", "PRACTICE", "STAGE", "RECORDS", "CONTROLS", "EXIT"]
+const Bindings = preload("res://run/bindings.gd")
 const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "BACK"]
 const NIGHT := Color("080d20ef")
 const GOLD := Color("ffc358")
@@ -25,6 +26,8 @@ var leaving := false
 
 func _ready() -> void:
 	Words.install()
+	if not Bindings.installed:
+		Bindings.install("user://bindings" if persist else "")
 	var cfg := ConfigFile.new()
 	if cfg.load(Words.SETTINGS) == OK:
 		$Sound.volume = clampi(int(cfg.get_value("duel", "sound", 1)), 0, 2)
@@ -41,6 +44,8 @@ func _rows() -> Array:
 
 
 func _row_y(index: int) -> int:
+	if not picking:
+		return 61 + 16*index
 	return 108 - 9 * _rows().size() + 18 * index
 
 
@@ -70,6 +75,9 @@ func _activate() -> void:
 			$Sound.play("release")
 		"BACK": _back()
 		"EXIT": get_tree().quit()
+		"CONTROLS":
+			leaving = true
+			get_tree().change_scene_to_file("res://levels/controls.tscn")
 		"STAGE":
 			leaving = true
 			get_tree().change_scene_to_file(WOOD)
@@ -91,7 +99,7 @@ func _input(event: InputEvent) -> void:
 		if click and LANG_BUTTON.has_point(event.position):
 			Words.toggle_locale(persist)
 		for i in _rows().size():
-			if Rect2(CX-67, _row_y(i), 134, 18).has_point(event.position):
+			if Rect2(CX-67, _row_y(i), 134, 18 if picking else 16).has_point(event.position):
 				_select(i)
 				if click:
 					_activate()
@@ -102,9 +110,9 @@ func _input(event: InputEvent) -> void:
 		_select((selected + 1) % _rows().size())
 	elif event.is_action_pressed(&"ui_up"):
 		_select(posmod(selected - 1, _rows().size()))
-	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade") or event.is_action_pressed(&"options"):
+	elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"options"):
 		_back()
-	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump") or event.is_action_pressed(&"slash"):
+	elif event.is_action_pressed(&"ui_accept") or (event is InputEventKey and event.is_action_pressed(&"slash")):
 		_activate()
 
 

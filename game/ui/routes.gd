@@ -99,7 +99,7 @@ func _draw() -> void:
 	_write(tr("PAD_ACCEPT" if host.pad else "KB_ACCEPT")+" "+tr("CONFIRM"),49,165,IVORY,94)
 	_write(tr("PAD_DASH" if host.pad else "KB_MENU")+" "+tr("BACK"),275,165,QUIET,78)
 	if trip.problem != OK:
-		_write(tr("SAVE_FAILED"),160,165,RED,118)
+		_write(tr("READ_ONLY" if trip.problem == ERR_UNAVAILABLE else "SAVE_FAILED"),160,165,RED,118)
 	elif trip.recovered:
 		_write(tr("RESTORED"),160,165,GOLD,118)
 	elif host.page in ["ROUTE","CROSS","REWARD","FALLEN"]:
@@ -114,7 +114,10 @@ func _draw() -> void:
 		"RECORDS","BOOK": _archive(trip.profile)
 		_:
 			_box(Rect2(24,50,272,43))
-			if host.page == "OVERWRITE":
+			if host.page == "BROKEN":
+				_caption(tr("BAD_SAVE"))
+				_write(tr("RESCUE"),160,66,RED)
+			elif host.page == "OVERWRITE":
 				_caption(tr("RUN_TITLE"))
 				_write(tr("OVERWRITE"),160,66,RED)
 			elif host.page == "CROSS":
@@ -139,7 +142,10 @@ func _lobby(trip: Journey) -> void:
 	for i in Journey.TIERS:
 		var ink := GOLD if i <= tier else FRAME if i <= trip.profile.unlocked else Color("25273a")
 		Rune.star(self,Vector2(190+i*20,85),4,ink)
-	_write(tr("RUN_STATS") % [mini(999,trip.profile.played),mini(999,trip.profile.won),mini(99999,trip.profile.best)],159,144,IVORY)
+	if trip.problem != OK:
+		_write(tr("NO_WRITE"),159,144,RED)
+	else:
+		_write(tr("RUN_STATS") % [mini(999,trip.profile.played),mini(999,trip.profile.won),mini(99999,trip.profile.best)],159,144,IVORY)
 	if action == "RESUME":
 		_write(tr("RUN_FOES") % (trip.run.stage+1),230,100,IVORY)
 		_write(tr("RUN_HP") % trip.run.hp,230,118,ICE)

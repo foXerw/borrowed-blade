@@ -12,6 +12,7 @@ var heal_left := 0
 var healed := 0
 const BAR := ["MOVE", "JUMP", "CUT", "DASH", "COUNTER", "MENU"]
 const ACTIONS := [&"move_right", &"jump", &"slash", &"evade", &"counter", &"options"]
+const Bindings = preload("res://run/bindings.gd")
 const OPTIONS_RECT := Rect2(84, 27, 152, 135)
 const INK := Color("080f22ed")
 const IVORY := Color("fff4ce")
@@ -31,6 +32,8 @@ var nav := preload("res://ui/navigation.gd").new()
 
 func setup(parent: Node2D) -> void:
 	arena = parent
+	if not Bindings.installed:
+		Bindings.install("user://bindings" if persist else "")
 	if parent.encounter:
 		rows = ADVENTURE
 	Words.install(persist)
@@ -171,9 +174,9 @@ func handle(event: InputEvent) -> bool:
 			selected = (selected + 1) % rows.size()
 		elif event.is_action_pressed(&"ui_up"):
 			selected = posmod(selected - 1, rows.size())
-		elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
+		elif event.is_action_pressed(&"ui_accept"):
 			_option(rows[selected])
-		elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade"):
+		elif event.is_action_pressed(&"ui_cancel"):
 			_option("RESUME")
 		elif selected in [1, 2] and (event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right")):
 			_option(rows[selected], -1 if event.is_action_pressed(&"ui_left") else 1)
@@ -194,7 +197,21 @@ func _center(s: String, x: int, y: int, col := IVORY) -> void:
 
 
 func _key(action: String) -> String:
+	var i := BAR.find(action)
+	if i >= 0 and i <= 4:
+		var custom := Bindings.label(&"move" if i == 0 else ACTIONS[i],pad)
+		if not custom.is_empty():
+			return custom
+	if action == "JUMP" and not pad and _compact_hints():
+		return tr("KB_SPACE")
 	return tr(("PAD_" if pad else "KB_") + action)
+
+
+func _compact_hints() -> bool:
+	for cmd in [&"move",&"slash",&"evade",&"counter"]:
+		if not Bindings.label(cmd,false).is_empty():
+			return true
+	return false
 
 
 func _width(action: String) -> int:

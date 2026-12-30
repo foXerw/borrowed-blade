@@ -23,6 +23,9 @@ var nav := preload("res://ui/navigation.gd").new()
 
 func _ready() -> void:
 	Words.install()
+	var bindings = preload("res://run/bindings.gd")
+	if not bindings.installed:
+		bindings.install("" if trip else "user://bindings")
 	var cfg := ConfigFile.new()
 	if cfg.load(Words.SETTINGS) == OK:
 		$Sound.volume = clampi(int(cfg.get_value("duel","sound",1)),0,2)
@@ -34,6 +37,8 @@ func _ready() -> void:
 	daily = 1 + (Time.get_date_string_from_system(true).hash() % 999999)
 	if records:
 		_show("RECORDS")
+	elif trip.problem == ERR_FILE_CORRUPT:
+		_show("BROKEN")
 	else:
 		_show("LOBBY")
 	records = false
@@ -53,6 +58,7 @@ func _show(where: String) -> void:
 	ui.visible = true
 	var r := trip.run
 	match where:
+		"BROKEN": choices = ["BACK","ERASE"]
 		"LOBBY":
 			if not r.is_empty():
 				choices.append("RESUME")
@@ -161,6 +167,12 @@ func _activate() -> void:
 		return
 	match action:
 		"HOME": _home()
+		"ERASE":
+			trip.problem = trip.store.archive_damaged()
+			if trip.problem == OK:
+				_show("LOBBY")
+			else:
+				ui.queue_redraw()
 		"BACK": _back()
 		"RESUME": _advance()
 		"RUN_NEW","RUN_DAILY","RUN_LAST":
@@ -234,9 +246,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"language"):
 		Words.toggle_locale()
 		ui.queue_redraw()
-	elif event.is_action_pressed(&"options") or event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"evade"):
+	elif event.is_action_pressed(&"options") or event.is_action_pressed(&"ui_cancel"):
 		_back()
-	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump") or event.is_action_pressed(&"slash"):
+	elif event.is_action_pressed(&"ui_accept") or (event is InputEventKey and event.is_action_pressed(&"slash")):
 		_activate()
 	else:
 		var vertical := int(event.is_action_pressed(&"ui_down")) - int(event.is_action_pressed(&"ui_up"))

@@ -81,6 +81,23 @@ func write(snapshot: Dictionary) -> Error:
 	return OK
 
 
+func archive_damaged() -> Error:
+	read_snapshot()
+	if last_error != ERR_FILE_CORRUPT:
+		return ERR_INVALID_DATA
+	var archive := _prefix + "-damaged-" + str(int(Time.get_unix_time_from_system()))
+	for slot in SLOTS:
+		var source: String = _prefix + slot
+		if FileAccess.file_exists(source):
+			var backup: String = archive + slot
+			if FileAccess.file_exists(backup):
+				return ERR_ALREADY_EXISTS
+			var err := DirAccess.copy_absolute(source,backup)
+			if err != OK:
+				return err
+	return clear()
+
+
 func clear() -> Error:
 	read_snapshot()
 	if last_error != OK and last_error != ERR_FILE_CORRUPT:

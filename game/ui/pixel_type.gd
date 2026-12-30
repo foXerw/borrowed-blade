@@ -290,7 +290,8 @@ static var glyphs := {}
 func _init() -> void:
 	if not glyphs.is_empty():
 		return
-	for paths in [Pen.PATHS,preload("res://ui/path_type.gd").PATHS,preload("res://ui/relic_type.gd").PATHS]:
+	for paths in [Pen.PATHS,preload("res://ui/path_type.gd").PATHS,preload("res://ui/relic_type.gd").PATHS,
+			preload("res://ui/control_type.gd").PATHS]:
 		for ch in paths:
 			glyphs[ch] = ImageTexture.create_from_image(Pen.stamp(paths[ch]))
 	for font in [LATIN, HAN]:
