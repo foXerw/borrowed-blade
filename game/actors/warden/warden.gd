@@ -4,6 +4,7 @@ const Strike = preload("res://combat/strike.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
 const Pattern = preload("res://actors/warden/pattern.gd")
 const Keeper = preload("res://actors/warden/keeper.gd")
+const Tide = preload("res://actors/warden/tide.gd")
 enum Drill { ALTERNATE, RUSH, QUAKE }
 enum Mode { WATCH, CHASE, TELL, LUNGE, REST, STUN, DEAD, CROWN }
 
@@ -24,6 +25,7 @@ var drill := Drill.ALTERNATE
 var technique: EchoMove
 var pattern: Pattern
 var keeper: Keeper
+var tide: Tide
 var phase := 1
 var _next_quake := false
 var _player_x := 0.0
@@ -31,6 +33,7 @@ var _player_x := 0.0
 
 func reset(book: Rules, at: Vector2, wait_for_input: bool) -> void:
 	keeper = null
+	tide = null
 	phase = 1
 	_player_x = at.x
 	if pattern != null:
@@ -55,6 +58,9 @@ func configure(style: int, elite: bool, opening: int, tier: int) -> void:
 	technique = rules.quake if _next_quake else rules.rush
 	phase = 1
 	keeper = Keeper.new(rules, technique, position.y) if pattern.style == Pattern.Style.BELL else null
+	tide = Tide.new(rules, pattern.style, opening, position.y) if pattern.style >= Pattern.Style.ROOK else null
+	if tide != null:
+		technique = tide.next
 	_set_livery(pattern.style)
 	queue_redraw()
 
@@ -66,9 +72,33 @@ func _set_livery(style: int) -> void:
 
 
 func _pending() -> EchoMove:
+	if tide != null:
+		return tide.next
 	if keeper != null:
 		return keeper.next
 	return rules.quake if _next_quake else rules.rush
+
+
+func is_boss() -> bool:
+	return keeper != null or (tide != null and pattern.style == Pattern.Style.ADMIRAL)
+
+
+func airborne() -> bool:
+	return tide != null and (state == Mode.CROWN or (state == Mode.TELL and technique.crash() and tide.lift > 0))
+
+
+## A saved imprint is a kind, never an attack resource from another room.
+func echo_for(kind: int) -> EchoMove:
+	match kind:
+		EchoMove.Kind.RUSH: return rules.rush
+		EchoMove.Kind.QUAKE: return rules.quake
+		EchoMove.Kind.PILLAR:
+			return keeper.pillar if keeper != null else Keeper.new(rules, rules.rush, position.y).pillar
+		EchoMove.Kind.SKIM, EchoMove.Kind.CRASH:
+			if tide != null:
+				return tide.skim if kind == EchoMove.Kind.SKIM else tide.crash
+			return Tide.move_for(rules, kind, position.y)
+	return null
 
 
 func enter(next: Mode) -> void:
@@ -76,13 +106,19 @@ func enter(next: Mode) -> void:
 	frame = 0
 	if next == Mode.TELL:
 		technique = _pending()
+		if tide != null:
+			tide.wind_up(position.x, _player_x, facing)
+			if tide.reversed:
+				facing = tide.wake_dir if tide.wake else -facing
 		_origin = roundf(_player_x) if technique.pillar() else position.x
 		spent = false
 		warn.emit()
 	elif next == Mode.LUNGE:
 		if pattern != null:
 			pattern.on_swing(technique.radial(), health, rules.foe_hp)
-			if keeper != null:
+			if tide != null:
+				tide.advance(pattern, phase, facing)
+			elif keeper != null:
 				pattern.link_ready = keeper.advance(phase)
 			else:
 				_next_quake = not technique.radial()
@@ -104,13 +140,18 @@ func step(dt: float, target: Vector2) -> void:
 			var speed := 45.0 if gap > (50 if _next_quake else 34) else 0.0
 			if pattern != null:
 				var room := position.x - 23 if facing > 0 else 297 - position.x
-				var move := _pending()
-				speed = 0.0 if move.pillar() else pattern.approach(frame, gap, room, move.threat_px, move.radial())
+				if tide != null:
+					speed = tide.approach(pattern, frame, gap, room)
+				else:
+					var move := _pending()
+					speed = 0.0 if move.pillar() else pattern.approach(frame, gap, room, move.threat_px, move.radial())
 			if speed == 0.0:
 				enter(Mode.TELL)
 			else:
 				position.x += facing * speed * dt
 		Mode.TELL:
+			if tide != null and technique.crash():
+				position.x = tide.leap(float(frame) / technique.tell_ticks)
 			if frame >= technique.tell_ticks:
 				enter(Mode.LUNGE)
 		Mode.LUNGE:
@@ -120,15 +161,15 @@ func step(dt: float, target: Vector2) -> void:
 				enter(Mode.REST)
 		Mode.REST:
 			if frame >= rest_ticks():
-				if keeper != null:
+				if keeper != null or tide != null:
 					pattern.second_strike = pattern.link_ready
 					pattern.link_ready = false
 				elif pattern != null:
 					_next_quake = pattern.select_quake(absf(dx), technique.radial())
 				enter(Mode.CHASE)
 		Mode.CROWN:
-			position.x = keeper.retreat(frame)
-			if frame >= Keeper.RISE_TICKS:
+			position.x = tide.crossing(frame) if tide != null else keeper.retreat(frame)
+			if frame >= (Tide.CROSS_TICKS if tide != null else Keeper.RISE_TICKS):
 				enter(Mode.CHASE)
 		Mode.STUN, Mode.DEAD:
 			position.x += push * dt
@@ -143,16 +184,23 @@ func rest_ticks() -> int:
 	if pattern == null:
 		return rules.recover
 	var rest := pattern.recovery(rules.recover, rules.recharge, _pending().tell_ticks, rules.perfect_ticks)
-	if keeper != null and pattern.tier < 2:
+	if is_boss() and pattern.tier < 2:
 		rest += 4 if pattern.link_ready else 8
 	return rest
 
 
 func hurt_box() -> Rect2:
+	if tide != null:
+		var at := position - Vector2(0, tide.lift if airborne() else 0)
+		var half := 12 if is_boss() else 10
+		var tall := 32 if is_boss() else (22 if pattern.style == Pattern.Style.HOUND else 26)
+		return Rect2(at - Vector2(half, tall), Vector2(half * 2, tall))
 	return Rect2(position + Vector2(-9, -27), Vector2(18, 27))
 
 
 func danger() -> Rect2:
+	if tide != null:
+		return tide.zone(technique, position.y, facing, frame if state == Mode.LUNGE else 0)
 	var reach := technique.threat_px
 	if technique.pillar():
 		return EchoMove.column(Vector2(_origin, position.y), reach)
@@ -171,7 +219,7 @@ func gold() -> bool:
 
 
 func armored() -> bool:
-	if state == Mode.CROWN or (state == Mode.TELL and technique.pillar()):
+	if state == Mode.CROWN or airborne() or (state == Mode.TELL and technique.pillar()):
 		return true
 	if pattern != null and pattern.plate:
 		return true
@@ -182,17 +230,22 @@ func take_hit(move: Strike, direction: int, breaks_guard := false) -> int:
 	var dealt := mini(health, move.damage)
 	health -= dealt
 	flash = 4
-	if keeper != null and phase == 1 and health > 0 and 2 * health <= rules.foe_hp:
+	if is_boss() and phase == 1 and health > 0 and 2 * health <= rules.foe_hp:
 		# The threshold blow counts in full and immediately disarms the live attack.
 		phase = 2
 		spent = true
 		push = 0.0
-		keeper.break_crown(position.x, direction)
-		pattern = Pattern.new(Pattern.Style.BELL, true, pattern.tier)
+		if tide != null:
+			tide.change_shore(position.x)
+		else:
+			keeper.break_crown(position.x, direction)
+		pattern = Pattern.new(pattern.style, true, pattern.tier)
 		enter(Mode.CROWN)
 		phase_changed.emit()
 		return dealt
 	if health == 0 or breaks_guard or not armored():
+		if tide != null:
+			tide.interrupt()
 		push = direction * move.impulse
 		_stun = move.stagger
 		if pattern != null and health > 0:

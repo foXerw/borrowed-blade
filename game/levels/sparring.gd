@@ -40,6 +40,9 @@ var perfects := 0
 var last_move := &""
 var finishers := 0
 var injuries := 0
+const TideField = preload("res://art/tide_region.gd")
+var field: TideField
+var surges := 0
 
 
 func _ready() -> void:
@@ -63,11 +66,29 @@ func _ready() -> void:
 	foe.phase_changed.connect(_crowning)
 	$Court.hero = hero
 	$Court.foe = foe
-	if theme_index != 0:
+	if encounter and encounter.spec.get("tide",false):
+		$Court.set_tide_region(theme_index)
+		field = TideField.new()
+		add_child(field)
+		move_child(field,1)
+		field.charged.connect(_charged)
+		encounter.charms.weave.pulse.connect(_weave)
+	elif theme_index != 0:
 		$Court.set_theme_index(theme_index)
 		foe.get_node("Art").set_variant([0, 0, 1, 2][theme_index])
 	hud.setup(self)
 	restart()
+
+
+func _charged() -> void:
+	sound.play("tide",1.4)
+	fx.dust(hero.position,8)
+
+
+func _weave(family: int) -> void:
+	hud.weave_flash = 27
+	hud.weave_family = family
+	sound.play("tide",0.95+family*0.11)
 
 
 func _swing(index: int) -> void:
@@ -75,7 +96,12 @@ func _swing(index: int) -> void:
 
 
 func _warden_swing() -> void:
-	if foe.technique.pillar():
+	if foe.technique.skim():
+		sound.play("skim",0.91)
+	elif foe.technique.crash():
+		sound.play("anchor",0.82)
+		fx.dust(Vector2(foe.danger().get_center().x,139),20)
+	elif foe.technique.pillar():
 		sound.play("bell", 0.96)
 		fx.dust(Vector2(foe.danger().get_center().x,139),18)
 	elif foe.technique.radial():
@@ -100,7 +126,11 @@ func _wind_counter(skill: EchoMove) -> void:
 
 func _release_counter(skill: EchoMove) -> void:
 	fx.dust(hero.position, 16)
-	if skill.pillar():
+	if skill.skim():
+		sound.play("skim",1.33)
+	elif skill.crash():
+		sound.play("anchor",1.1)
+	elif skill.pillar():
 		sound.play("bell",1.36)
 	elif skill.radial():
 		sound.play("heavy", 0.76)
@@ -144,6 +174,10 @@ func restart(reset_count := true) -> void:
 	fighter.reset(START)
 	finishers = 0
 	injuries = 0
+	surges = 0
+	if field:
+		field.setup(theme_index)
+		hud.weave_flash = 0
 	if reset_count:
 		wins = 0
 		captures = 0
@@ -262,6 +296,8 @@ func _physics_process(dt: float) -> void:
 	else:
 		streak = 0
 	_separate()
+	if field and foe.state != Warden.Mode.WATCH:
+		field.tick(hero)
 	_resolve()
 
 
@@ -274,7 +310,7 @@ func _complete() -> void:
 
 
 func _separate() -> void:
-	if fighter.mode == Fighter.Mode.DASH or hero.position.y < 118:
+	if foe.airborne() or fighter.mode == Fighter.Mode.DASH or hero.position.y < 118:
 		return
 	var dx: float = hero.position.x - foe.position.x
 	if absf(dx) < 15 and foe.state != Warden.Mode.LUNGE:
@@ -292,6 +328,11 @@ func _resolve() -> void:
 		var before := fighter.health
 		var guarded := foe.armored()
 		var hit := encounter.contact(fighter) if encounter else fighter.move
+		if field and field.ready_charge:
+			hit = hit.duplicate(true)
+			hit.damage += field.take_bonus(counter)
+			surges += 1
+			fx.dust(foe.position,18)
 		var amount := foe.take_hit(hit, direction, counter)
 		if not counter and fighter.index == 2:
 			finishers += 1
@@ -337,12 +378,13 @@ func _resolve() -> void:
 			_notice(&"EARLY", 35)
 		return
 	var knockback := foe.facing
+	var shield: bool = field != null and encounter.charms.weave.primed(2)
 	if encounter and encounter.charms.on_hurt(fighter):
 		freeze = 6
-		_notice(&"R10", 58)
+		_notice(&"PRIME2" if shield else &"R10", 58)
 		sound.play("capture")
 		return
-	if foe.technique.radial() or foe.technique.pillar():
+	if foe.technique.radial() or foe.technique.pillar() or foe.technique.crash():
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	fighter.take_hit(knockback)

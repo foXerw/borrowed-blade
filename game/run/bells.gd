@@ -17,7 +17,16 @@ static func count_seals(marks: int) -> int:
 	return n
 
 
+static func target(r: Dictionary) -> int:
+	return 4 if r.has("isles") and r.bell == 5 else TARGET[r.bell]
+
+
 static func progress(r: Dictionary, cleared := false) -> int:
+	if r.has("isles") and r.bell in [5,6]:
+		var counts := preload("res://run/weave.gd").counts(r.items)
+		if r.bell == 5:
+			return counts.max()
+		return counts.filter(func(n): return n >= 2).size()
 	match r.bell:
 		1: return r.finishers
 		2: return r.casts
@@ -34,7 +43,7 @@ static func progress(r: Dictionary, cleared := false) -> int:
 static func won(r: Dictionary) -> bool:
 	if r.bell == 11 and r.tier < 4:
 		return false
-	return progress(r,true) >= TARGET[r.bell]
+	return progress(r,true) >= target(r)
 
 
 static func life_cap(bell: int) -> int:

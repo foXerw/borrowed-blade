@@ -5,6 +5,7 @@ const Pillar = preload("res://art/pillar.gd")
 const Rune = preload("res://art/resonance.gd")
 const Cels = preload("res://art/actor_pixels.gd")
 const Warden = preload("res://actors/warden/warden.gd")
+const TideArt = preload("res://actors/warden/tide_art.gd")
 enum Livery { GATE, FROST, BELL }
 
 const PALETTE := {
@@ -262,6 +263,7 @@ var _crest: Texture2D
 var _head: Texture2D
 var _metal: Color
 var _rim: Color
+var _tide_art: TideArt
 
 
 func _ready() -> void:
@@ -270,6 +272,12 @@ func _ready() -> void:
 
 
 func set_variant(id: int) -> void:
+	if id >= Warden.Pattern.Style.ROOK and id <= Warden.Pattern.Style.ADMIRAL:
+		if _tide_art == null:
+			_tide_art = TideArt.new()
+		_style = id
+		queue_redraw()
+		return
 	if id == _style or id < 0 or id >= TRIMS.size():
 		return
 	_style = id
@@ -476,6 +484,9 @@ func _crown(head: Vector2, progress: float, ink: Color) -> void:
 
 
 func _draw() -> void:
+	if actor.tide != null and _tide_art != null:
+		_tide_art.render(self, actor)
+		return
 	var mode := actor.state
 	var f := actor.frame
 	var dead := mode == Warden.Mode.DEAD

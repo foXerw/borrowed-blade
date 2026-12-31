@@ -5,7 +5,9 @@ const Bells = preload("res://run/bells.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const Encounter = preload("res://run/encounter.gd")
 const Words = preload("res://ui/words.gd")
+const Voyage = preload("res://run/voyage.gd")
 static var records := false
+static var at_sea := false
 var trip: Journey
 var chamber: Node2D
 var choices := []
@@ -33,7 +35,8 @@ func _ready() -> void:
 	$Sound.volume = Words.preferences().sound
 	pad = not Input.get_connected_joypads().is_empty()
 	if not trip:
-		trip = Journey.new()
+		trip = Journey.new("user://tide" if at_sea else "user://chime",at_sea)
+	at_sea = false
 	tier = trip.run.tier if not trip.run.is_empty() else 0
 	fresh = randi_range(1,999999)
 	daily = 1 + (Time.get_date_string_from_system(true).hash() % 999999)
@@ -62,7 +65,15 @@ func _show(where: String) -> void:
 	$World.set_process(true)
 	ui.visible = true
 	var r := trip.run
+	if trip.tide:
+		$World.set_tide_region(trip.region() if not r.is_empty() else 0)
 	match where:
+		"CHART":
+			choices = Voyage.open_isles(r)
+		"DOCK":
+			choices = Voyage.dock_choices(r)
+			if r.hp >= Bells.life_cap(r.bell) and choices.size() > 1:
+				choices.erase("DOCK_HP")
 		"ARM":
 			choices = ["O0","O1","O2","BELLS"]
 			cursor = oath
@@ -77,19 +88,25 @@ func _show(where: String) -> void:
 			if trip.profile.last > 0:
 				choices.append("RUN_LAST")
 			choices.append("LEVEL")
+			if trip.tide:
+				choices.append("TIDE_LOG")
 		"OVERWRITE":
 			choices = ["BACK","REPLACE"]
-			$World.set_theme_index(3)
+			if not trip.tide:
+				$World.set_theme_index(3)
 		"ROUTE":
-			$World.set_theme_index(trip.region())
-			choices = ["ENEMY_2"] if r.stage == Journey.LAST else ["CALM","RISK"]
+			if not trip.tide:
+				$World.set_theme_index(trip.region())
+			choices = ["ENEMY_5" if trip.tide else "ENEMY_2"] if r.stage == Journey.LAST else ["CALM","RISK"]
 			if r.bell == 4 and r.stage < Journey.LAST:
 				choices = ["RISK"]
 		"REWARD":
 			$Sound.play("capture",1.16)
-			choices = trip.offers()
+			choices.assign(trip.offers())
 			if r.hp < Bells.life_cap(r.bell) or r.bell == 7:
 				choices.append(-1)
+			if trip.tide and r.rolls > 0 and not r.redrawn and r.bell != 7:
+				choices.append(-4)
 		"CROSS": choices = ["PATH_GO","SKIP"]
 		"FALLEN": choices = ["AGAIN","END_RUN"]
 		"RESULT":
@@ -113,7 +130,8 @@ func _advance() -> void:
 		_show("RESULT")
 		return
 	var room: String = trip.run.room
-	$World.set_theme_index(trip.region())
+	if not trip.tide:
+		$World.set_theme_index(trip.region())
 	if room not in ["FIGHT","TRAIL"]:
 		_show(room)
 		return
@@ -145,7 +163,7 @@ func _settle(victory: bool) -> void:
 	if victory:
 		var stored = chamber.fighter.stored
 		trip.win(chamber.fighter.health, stored.kind if stored else -1, chamber.perfects,
-			chamber.counters, chamber.finishers, chamber.injuries == 0)
+			chamber.counters, chamber.finishers, chamber.injuries == 0, chamber.surges)
 	else:
 		trip.lose()
 
@@ -160,7 +178,9 @@ func _home() -> void:
 
 
 func _back() -> void:
-	if page == "RING":
+	if page == "RECORDS" and trip.tide:
+		_show("LOBBY")
+	elif page == "RING":
 		_show("RECORDS" if inspecting else "ARM")
 	elif page == "BOOK":
 		_show("RECORDS")
@@ -183,11 +203,24 @@ func choice_code(action: String) -> int:
 func _activate() -> void:
 	var action = choices[cursor]
 	$Sound.play("cue",1.3)
+	if page == "CHART":
+		trip.sail(action)
+		_advance()
+		return
+	if page == "DOCK":
+		trip.provision(action)
+		_advance()
+		return
 	if page == "REWARD":
+		if action == -4:
+			trip.redraw()
+			_show("REWARD")
+			return
 		trip.choose(action)
 		_advance()
 		return
 	match action:
+		"TIDE_LOG": _show("RECORDS")
 		"HOME": _home()
 		"ERASE":
 			trip.problem = trip.store.archive_damaged()
@@ -220,7 +253,7 @@ func _activate() -> void:
 			trip.finish(false)
 			_start()
 		"LEVEL": _level(1)
-		"CALM","RISK","ENEMY_2":
+		"CALM","RISK","ENEMY_2","ENEMY_5":
 			trip.enter(action == "RISK")
 			_advance()
 		"PATH_GO":
@@ -261,6 +294,8 @@ func _level(direction: int) -> void:
 func _select(index: int) -> void:
 	if cursor != index:
 		cursor = index
+		if page == "CHART":
+			$World.set_tide_region(choices[cursor])
 		$Sound.play("cue",0.9)
 		ui.queue_redraw()
 
@@ -296,7 +331,7 @@ func _input(event: InputEvent) -> void:
 	else:
 		var vertical := int(event.is_action_pressed(&"ui_down")) - int(event.is_action_pressed(&"ui_up"))
 		var horizontal := int(event.is_action_pressed(&"ui_right")) - int(event.is_action_pressed(&"ui_left"))
-		if horizontal and page == "LOBBY" and choices[cursor] not in ["RESUME","RUN_LAST"]:
+		if horizontal and page == "LOBBY" and choices[cursor] not in ["RESUME","RUN_LAST","TIDE_LOG"]:
 			_level(horizontal)
 		elif horizontal and page in ["BOOK","RING"]:
 			book = posmod(book + horizontal,12)

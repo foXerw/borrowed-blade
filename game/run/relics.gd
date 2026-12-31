@@ -3,13 +3,15 @@ extends RefCounted
 const Fighter = preload("res://combat/swordsman.gd")
 const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
+const Weave = preload("res://run/weave.gd")
 enum Id {
 	BREAK_SEAL, KEEN_EAR, RESONANCE, SIPHON,
 	SUNDER, RESERVE, PURSUIT, DEFIANCE,
 	FEATHER, MEND, LAST_STAND, EMBERS,
 }
 const COUNT := 12
-const LIMIT := 6
+const LIMIT := Weave.LIMIT
+var weave: Weave
 var _owned := {}
 var _book: Rules
 var _fighter: Fighter
@@ -21,7 +23,8 @@ var _blocked := false
 var _won := false
 
 
-func _init(ids: Array) -> void:
+func _init(ids: Array, enabled := false) -> void:
+	weave = Weave.new(ids, enabled)
 	for id in ids:
 		if id is int and id >= 0 and id < COUNT:
 			_owned[id] = true
@@ -48,11 +51,15 @@ func enter(fighter: Fighter) -> void:
 	_mended = false
 	_blocked = false
 	_won = false
+	if weave.enabled:
+		weave.enter(fighter)
 
 
 func on_perfect(fighter: Fighter, acquired: bool) -> void:
 	# Resonance belongs to the held move. Acquiring a new one clears a missed cast.
 	_charged = Id.RESONANCE in _owned and not acquired and fighter.stored != null
+	if weave.enabled:
+		weave.on_perfect(acquired)
 
 
 func primed() -> int:
@@ -86,6 +93,10 @@ func strike(fighter: Fighter) -> Strike:
 			if Id.MEND in _owned and not _mended:
 				_mended = true
 				_heal(fighter, 6)
+	if weave.enabled:
+		if fighter.stored == null:
+			_charged = false
+		weave.on_hit(fighter)
 	if bonus == 0:
 		return fighter.move
 	var hit := fighter.move.duplicate() as Strike
@@ -94,9 +105,14 @@ func strike(fighter: Fighter) -> Strike:
 
 
 func on_hurt(fighter: Fighter) -> bool:
-	if _blocked or Id.LAST_STAND not in _owned or fighter.stored == null:
-		return false
-	if fighter.health <= 0 or fighter.health > fighter.rules.foe_damage:
+	if weave.enabled and weave.absorb(fighter):
+		return true
+	if _blocked or Id.LAST_STAND not in _owned or fighter.stored == null or (
+			fighter.health <= 0 or fighter.health > fighter.rules.foe_damage):
+		if weave.enabled:
+			if fighter.stored == null:
+				_charged = false
+			weave.on_injury(fighter)
 		return false
 	_blocked = true
 	_charged = false
@@ -104,6 +120,8 @@ func on_hurt(fighter: Fighter) -> bool:
 	fighter.body.get_node("Hero").imprint = null
 	fighter.counter_queue = 0
 	fighter.protection = fighter.rules.hurt_protection
+	if weave.enabled:
+		weave.on_sacrifice()
 	return true
 
 

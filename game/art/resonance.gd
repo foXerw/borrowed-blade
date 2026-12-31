@@ -3,6 +3,8 @@ extends Node2D
 const EchoMove = preload("res://combat/echo_move.gd")
 const ICE := Color("6effec")
 const SUN := Color("ffca60")
+const SKY := Color("59cfff")
+const CORAL := Color("ff7258")
 const VIOLET := Color("d08bff")
 const LIGHT := Color("fff9d2")
 const INK := Color("0b2034")
@@ -42,6 +44,14 @@ static func star(c: CanvasItem, at: Vector2, size: int, ink: Color) -> void:
 		c.draw_rect(Rect2(p - Vector2.ONE, Vector2(3, 3)), ink)
 
 
+static func color_for(what: EchoMove) -> Color:
+	if what.skim():
+		return SKY
+	if what.crash():
+		return CORAL
+	return VIOLET if what.pillar() else SUN if what.radial() else ICE
+
+
 static func seal(c: CanvasItem, p: Vector2, what: EchoMove, ink: Color) -> void:
 	p = p.round()
 	for i in range(-8, 9):
@@ -51,6 +61,17 @@ static func seal(c: CanvasItem, p: Vector2, what: EchoMove, ink: Color) -> void:
 		c.draw_rect(Rect2(p.x + r, p.y + i, 1, 1), ink)
 	if what == null:
 		star(c, p, 2, ink)
+	elif what.skim():
+		for i in range(-5,6):
+			var x := 2 - int(i*i*0.2)
+			c.draw_rect(Rect2(p.x+x-2,p.y+i,3,1),ink)
+			c.draw_rect(Rect2(p.x+x,p.y+i,1,1),LIGHT)
+	elif what.crash():
+		c.draw_rect(Rect2(p.x-1,p.y-5,3,8),LIGHT)
+		c.draw_rect(Rect2(p.x-3,p.y-3,7,1),ink)
+		for i in 5:
+			for side in [-1,1]:
+				c.draw_rect(Rect2(p.x+side*i-1,p.y+4-i,2,2),ink)
 	elif what.pillar():
 		# Bell, flared rim and clapper. Distinct even when the gold window overrides hue.
 		c.draw_rect(Rect2(p + Vector2(-1, -5), Vector2(3, 2)), ink)
@@ -77,7 +98,7 @@ func _draw() -> void:
 	var k := minf(1.0, age / 23.0)
 	var fade := 1.0 - k
 	var radius := 11.0 + 40.0 * (1 - pow(1 - k, 3))
-	var ink := VIOLET if skill.pillar() else (SUN if skill.radial() else ICE)
+	var ink := color_for(skill)
 	draw_rect(Rect2(-5, -5, 330, 190), Color(0.01, 0.05, 0.15, fade * 0.68))
 	for side in [-1, 1]:
 		for i in 10:

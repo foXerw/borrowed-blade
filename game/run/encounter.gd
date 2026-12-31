@@ -10,7 +10,7 @@ var spec: Dictionary
 
 func _init(room: Dictionary) -> void:
 	spec = room
-	charms = Relics.new(room.items)
+	charms = Relics.new(room.items,room.get("tide",false))
 
 
 func prepare(template: Rules) -> Rules:
@@ -43,17 +43,18 @@ func start(f: Fighter, foe: Node2D) -> void:
 	foe.configure(spec.style, spec.elite, spec.opening, spec.tier)
 	f.health = spec.life
 	if spec.slot >= 0:
-		f.stored = f.rules.rush if spec.slot == 0 else f.rules.quake
+		f.stored = foe.echo_for(spec.slot)
 		f.body.get_node("Hero").imprint = f.stored
 	charms.enter(f)
 
 
 func contact(f: Fighter) -> Strike:
+	var held := f.stored != null
 	var hit := charms.strike(f)
 	if f.mode == Fighter.Mode.CUT:
 		if spec.sigil == 1 and f.index == 2:
 			f.health = mini(f.rules.max_hp,f.health+2)
-		if spec.sigil == 3 and f.stored:
+		if spec.sigil == 3 and held:
 			hit = hit.duplicate() as Strike
 			hit.damage += 3
 	return hit

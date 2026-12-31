@@ -1,6 +1,6 @@
 extends "res://combat/strike.gd"
 ## Shared identity for a tell, a stored imprint and its player-owned counter.
-enum Kind { RUSH, QUAKE, PILLAR }
+enum Kind { RUSH, QUAKE, PILLAR, SKIM, CRASH }
 const COLUMN_HEIGHT := 78
 @export var kind: Kind
 @export var tell_ticks := 33
@@ -8,9 +8,14 @@ const COLUMN_HEIGHT := 78
 @export var guard_ticks := 9
 # Only a private return-cast copy carries a target. No arena writes to shared moves.
 var target := Vector2.ZERO
+var flight := 1
 
 
 func label() -> StringName:
+	if skim():
+		return &"SKIM"
+	if crash():
+		return &"CRASH"
 	if pillar():
 		return &"PILLAR"
 	return &"RUSH" if kind == Kind.RUSH else &"QUAKE"
@@ -22,6 +27,26 @@ func radial() -> bool:
 
 func pillar() -> bool:
 	return kind == Kind.PILLAR
+
+
+func skim() -> bool:
+	return kind == Kind.SKIM
+
+
+func crash() -> bool:
+	return kind == Kind.CRASH
+
+
+## World-space return footprint, clamped for startup and recovery illustrations.
+func return_box(tick: int) -> Rect2:
+	var age := clampi(tick - windup, 0, active - 1)
+	if skim():
+		var center := target.x + flight * (11 + age * 13)
+		return Rect2(center - 12, target.y - 48, 24, 48)
+	if crash():
+		var radius := roundi(lerpf(14.0, float(reach), float(age) / maxi(active - 1, 1)))
+		return Rect2(target.x - radius, target.y - 58, 2 * radius, 58)
+	return Rect2()
 
 
 static func column(at: Vector2, radius: int) -> Rect2:

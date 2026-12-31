@@ -4,6 +4,9 @@ const Type = preload("res://ui/pixel_type.gd")
 const Rune = preload("res://art/resonance.gd")
 const Journey = preload("res://run/journey.gd")
 const Bells = preload("res://run/bells.gd")
+const Voyage = preload("res://run/voyage.gd")
+const Weave = preload("res://run/weave.gd")
+const Chart = preload("res://art/sea_chart.gd")
 const INK := Color("070e20ee")
 const GOLD := Color("ffc361")
 const ICE := Color("74f5df")
@@ -24,9 +27,17 @@ var overflows := []
 func rect(i: int) -> Rect2:
 	match host.page:
 		"ARM": return Rect2(15,35+i*22,290,20)
-		"LOBBY": return Rect2(19,38+i*21,128,19)
+		"LOBBY":
+			if host.choices.size() == 6:
+				return Rect2(19,33+i*18,128,17)
+			return Rect2(19,38+i*21,128,19)
+		"CHART": return Rect2(160-host.choices.size()*50+i*100,35,98,74)
+		"DOCK": return Rect2(58,57+i*21,204,19)
 		"ROUTE": return Rect2((89 if host.choices.size() == 1 else 12 + 153*i),42,143,79)
-		"REWARD": return Rect2(28,41+(4-host.choices.size())*10+i*21,264,19)
+		"REWARD":
+			if host.trip.tide:
+				return Rect2(8,38+(5-host.choices.size())*8+i*17,304,16)
+			return Rect2(28,41+(4-host.choices.size())*10+i*21,264,19)
 		"BOOK","RESULT","RECORDS","RING":
 			return Rect2(160-48*host.choices.size()+i*96,134,94,20)
 	return Rect2(31+i*131,98,127,23)
@@ -68,8 +79,8 @@ func _caption(text: String) -> void:
 func _banner(r: Dictionary) -> void:
 	_box(Rect2(7,5,306,30))
 	_write(tr("RUN_HP") % r.hp,34,9,ICE,51)
-	_write(tr(["SLOT","RUSH","QUAKE"][r.slot+1]),34,21,QUIET if r.slot < 0 else GOLD,53)
-	_write(tr("ARENA_" + str(int(r.stage / 2.0))),160,9,IVORY,104)
+	_write(tr("SLOT" if r.slot == -1 else Voyage.MOVES[r.slot]),34,21,QUIET if r.slot < 0 else GOLD,53)
+	_write(tr("ISLE"+str(host.trip.region()) if host.trip.tide else "ARENA_" + str(int(r.stage / 2.0))),160,9,IVORY,104)
 	for i in 7:
 		var x := 100 + 20*i
 		if i < 6:
@@ -86,6 +97,14 @@ func _options() -> void:
 		_box(b,hot)
 		var cmd: String = host.choices[i]
 		var label := tr("LEVEL") % host.tier if cmd == "LEVEL" else tr(cmd)
+		if cmd == "BELLS" and host.trip.tide:
+			label = tr("TIDE_BELLS")
+		if cmd == "DOCK_HP":
+			var r: Dictionary = host.trip.run
+			var gain := mini(32,Bells.life_cap(r.bell)-r.hp)
+			label = tr("HP_GAIN") % gain if gain > 0 else tr("CHART_FINAL") if r.stage == Journey.LAST else tr("CHART")
+		if cmd == "DOCK_MOVE":
+			label = tr("DOCK_MOVE") % tr(Voyage.MOVES[host.trip.dock_move()])
 		if cmd == "LEVEL":
 			label = "< " + label + " >"
 		_write(label,int(b.get_center().x),int(b.get_center().y)-5,GOLD if hot else IVORY,int(b.size.x-4))
@@ -104,16 +123,24 @@ func _draw() -> void:
 		_write(tr("READ_ONLY" if trip.problem == ERR_UNAVAILABLE else "SAVE_FAILED"),160,165,RED,118)
 	elif trip.recovered:
 		_write(tr("RESTORED"),160,165,GOLD,118)
+	elif trip.tide and host.page in ["ROUTE","DOCK","REWARD","FALLEN"]:
+		_write(tr("LIVES") % r.lives + "  " + tr("ROLL_LEFT") % r.rolls,160,165,ICE,130)
 	elif host.page in ["ROUTE","CROSS","REWARD","FALLEN"]:
 		_write(tr("HELP_RUN") % [r.lives,r.stars],160,165,ICE,130)
-	if host.page in ["ROUTE","REWARD","CROSS","FALLEN"]:
+	if host.page in ["ROUTE","REWARD","CROSS","FALLEN","DOCK"]:
 		_banner(r)
 	match host.page:
+		"CHART": _chart(trip)
+		"DOCK": _dock(trip)
 		"ARM": _arm(trip)
 		"RING": _ring(trip)
 		"LOBBY": _lobby(trip)
 		"ROUTE": _route(trip)
-		"REWARD": _reward()
+		"REWARD":
+			if trip.tide:
+				_tide_reward(trip)
+			else:
+				_reward()
 		"RESULT": _result(trip.result)
 		"RECORDS","BOOK": _archive(trip.profile)
 		_:
@@ -122,7 +149,7 @@ func _draw() -> void:
 				_caption(tr("BAD_SAVE"))
 				_write(tr("RESCUE"),160,66,RED)
 			elif host.page == "OVERWRITE":
-				_caption(tr("RUN_TITLE"))
+				_caption(tr("TIDE_TITLE" if trip.tide else "RUN_TITLE"))
 				_write(tr("OVERWRITE"),160,66,RED)
 			elif host.page == "CROSS":
 				var award := tr("PATH_SCORE") if trip.gift() == -1 else tr("TAKE_MOVE") % tr("RUSH" if trip.gift() == 0 else "QUAKE")
@@ -138,12 +165,12 @@ func _draw() -> void:
 				_write(tr(tip),160,142,GOLD)
 			elif host.page == "FALLEN":
 				_write(tr("FALLEN"),160,55,RED)
-				_write(tr("BOSS_PAY") if r.stage == Journey.LAST else tr("LIVES") % r.lives,160,74,GOLD)
+				_write(tr("TIDE_BOSS" if trip.tide else "BOSS_PAY") if r.stage == Journey.LAST else tr("LIVES") % r.lives,160,74,GOLD)
 			_options()
 
 
 func _lobby(trip: Journey) -> void:
-	_caption(tr("RUN_TITLE"))
+	_caption(tr("TIDE_TITLE" if trip.tide else "RUN_TITLE"))
 	_options()
 	_box(Rect2(157,38,145,102))
 	var action: String = host.choices[host.cursor]
@@ -165,7 +192,7 @@ func _lobby(trip: Journey) -> void:
 		_write(tr("RUN_HP") % trip.run.hp,230,118,ICE)
 	else:
 		_write(tr("BELLS_DONE") % Bells.count_seals(trip.profile.marks),230,100,IVORY,140)
-		_write(tr("T"+str(trip.profile.last_bell)) if action == "RUN_LAST" else tr("ARENA_0"),230,118,ICE)
+		_write(_goal("T",trip.profile.last_bell) if action == "RUN_LAST" else tr("CHART" if trip.tide else "ARENA_0"),230,118,ICE)
 
 
 func _route(trip: Journey) -> void:
@@ -174,16 +201,21 @@ func _route(trip: Journey) -> void:
 		var hot: bool = i == host.cursor
 		var spec := trip.opponent(host.choices[i] == "RISK")
 		var x := int(b.get_center().x)
-		var ink := ICE if not spec.elite and spec.style != 2 else RED
+		var ink := ICE if not spec.elite and spec.style not in [2,5] else RED
 		_box(b,hot,ink)
-		_write(tr(host.choices[i]),x,48,ink,132)
+		_write(tr("ISLE3" if spec.style == 5 else host.choices[i]),x,48,ink,132)
 		for d in [-1,1]:
 			Rune.star(self,Vector2(x+50*d,53),4 if hot else 2,ink)
 		_write(tr("ENEMY_"+str(spec.style)) if spec.style != 2 else tr("RUN_TITLE"),x,65,IVORY,137)
 		_write(tr("HP_DESC") % [spec.hp,spec.damage + 3*int(spec.sigil == 1)],x,82,QUIET,137)
-		_write(tr("OPEN") % tr("QUAKE" if spec.opening else "RUSH"),x,100,GOLD,135)
+		_write(tr("OPEN") % tr(Voyage.MOVES[spec.opening]),x,100,GOLD,135)
 	draw_rect(Rect2(9,125,302,32), INK)
 	var text := "BOSS_PAY" if trip.run.stage == Journey.LAST else "SAFE_PAY" if host.cursor == 0 else "HARD_PAY"
+	if trip.tide:
+		if text == "HARD_PAY" or trip.run.bell == 4:
+			text = "TIDE_ELITE"
+		if trip.run.stage == Journey.LAST:
+			text = "TIDE_BOSS"
 	if trip.run.stage < Journey.LAST:
 		if trip.run.bell == 4:
 			text = "SAFE_RUN"
@@ -191,11 +223,13 @@ func _route(trip: Journey) -> void:
 			text = "SOLO_RUN"
 	_write(tr(text),160,127,GOLD,296)
 	var hint: String = ["FLOW", "STOW", "ARMOR"][trip.run.stage % 3]
-	if trip.run.bell == 0:
+	if trip.tide and trip.run.bell == 0:
+		_write(tr("FIELD"+str(trip.region())),160,143,IVORY,296)
+	elif trip.run.bell == 0:
 		_write(tr(hint) if trip.run.stage < 3 else tr(Journey.SIGILS[trip.sigil()]),160,143,IVORY,296)
 	else:
-		var goal := tr("TARGET") % [Bells.progress(trip.run),Bells.TARGET[trip.run.bell]]
-		_write(tr("T"+str(trip.run.bell))+"    "+goal,160,143,IVORY,296)
+		var goal := tr("TARGET") % [Bells.progress(trip.run),Bells.target(trip.run)]
+		_write(_goal("T",trip.run.bell)+"    "+goal,160,143,IVORY,296)
 
 
 func _reward() -> void:
@@ -219,18 +253,21 @@ func _reward() -> void:
 
 
 func _result(result: Dictionary) -> void:
-	_caption(tr(("STAMP" if result.first else "FINISH") if result.rang else "SEAL_MISS" if result.victory else "FALLEN"))
+	var success := "STAMP" if result.first else "FINISH"
+	if host.trip.tide:
+		success = "TIDE_STAMP" if result.first else "TIDE_WON"
+	_caption(tr(success if result.rang else "SEAL_MISS" if result.victory else "FALLEN"))
 	_box(Rect2(19,35,282,91))
 	_write(tr("SEED") % result.seed + "   " + tr("LEVEL") % result.tier,160,41,ICE)
-	_write(tr("SCORE_RUN") % [result.score,result.stars],160,58,GOLD)
+	_write(tr("TIDE_SCORE") % [result.score,result.surges] if host.trip.tide else tr("SCORE_RUN") % [result.score,result.stars],160,58,GOLD)
 	_write(tr("STAT") % [result.perfect,result.casts,result.risks],160,74,IVORY)
 	for i in result.items.size():
-		_icon(result.items[i],Vector2(159 - (result.items.size()-1)*10 + i*20,97),GOLD,2)
+		_icon(result.items[i],Vector2(159 - (result.items.size()-1)*10 + i*20,97),Chart.COLORS[Weave.family(result.items[i])] if host.trip.tide else GOLD,2)
 	if result.unlocked:
 		_write(tr("GAIN") % (result.tier+1),160,111,ICE)
 	else:
-		var goal := tr("TARGET") % [Bells.progress(result,result.victory),Bells.TARGET[result.bell]]
-		_write(tr("T"+str(result.bell))+"   "+tr("O"+str(result.oath))+"   "+goal,160,111,ICE,278)
+		var goal := tr("TARGET") % [Bells.progress(result,result.victory),Bells.target(result)]
+		_write(_goal("T",result.bell)+"   "+tr("O"+str(result.oath))+"   "+goal,160,111,ICE,278)
 	_options()
 
 
@@ -274,7 +311,7 @@ func _arm(trip: Journey) -> void:
 		_box(b,hot)
 		var y := int(b.position.y)+5
 		if i == 3:
-			_write(tr("BELLS")+"   "+tr("BELL_NO") % bell_number(bell)+"   "+tr("T"+str(bell)),160,y,ICE,272)
+			_write(tr("TIDE_BELLS" if host.trip.tide else "BELLS")+"   "+tr("TIDE_PACT" if host.trip.tide else "BELL_NO") % bell_number(bell)+"   "+_goal("T",bell),160,y,ICE,272)
 		else:
 			_icon([4,6,2][i],Vector2(28,y+5),tone)
 			_write(tr("O"+str(i)),66,y,tone,62)
@@ -282,7 +319,7 @@ func _arm(trip: Journey) -> void:
 			if trip.profile.marks & Bells.medal(bell,i):
 				Rune.star(self,Vector2(295,y+5),3,ICE)
 	draw_rect(Rect2(14,124,292,33),INK)
-	var help := tr("OH"+str(chosen)) if host.cursor < 3 else tr("Q"+str(bell))
+	var help := tr("OH"+str(chosen)) if host.cursor < 3 else _goal("Q",bell)
 	_write(help,160,126,GOLD,285)
 	_write(tr(Journey.SIGILS[host.code % 4]),160,142,IVORY,285)
 
@@ -294,7 +331,7 @@ func bell_number(id: int) -> int:
 func _ring(trip: Journey) -> void:
 	var id: int = host.book
 	var marks: int = trip.profile.marks
-	_caption(tr("BELLS") + "    " + tr("BELLS_DONE") % Bells.count_seals(marks))
+	_caption(tr("TIDE_BELLS" if host.trip.tide else "BELLS") + "    " + tr("BELLS_DONE") % Bells.count_seals(marks))
 	_box(Rect2(12,34,296,94))
 	for i in 12:
 		var x := 28+i*24
@@ -313,9 +350,9 @@ func _ring(trip: Journey) -> void:
 		for oath in 3:
 			var filled := (marks & Bells.medal(i,oath)) != 0
 			draw_rect(Rect2(x-6+oath*5,y+16,3,3),GOLD if filled else FRAME)
-	_write(tr("BELL_NO")%bell_number(id)+"   "+tr("T"+str(id)),160,70,GOLD)
-	_write(tr("Q"+str(id)),160,85,IVORY,280)
-	_write(tr("M"+str(id)),160,99,QUIET,280)
+	_write(tr("TIDE_PACT" if host.trip.tide else "BELL_NO")%bell_number(id)+"   "+_goal("T",id),160,70,GOLD)
+	_write(_goal("Q",id),160,85,IVORY,280)
+	_write(_goal("M",id),160,99,QUIET,280)
 	if id == 11 and trip.profile.unlocked < 4:
 		_write(tr("TIER4"),160,114,RED)
 	else:
@@ -323,3 +360,75 @@ func _ring(trip: Journey) -> void:
 			var filled := (marks & Bells.medal(id,i)) != 0
 			_write(tr("O"+str(i)),73+87*i,114,ICE if filled else QUIET)
 	_options()
+
+
+func _goal(key: String, id: int) -> String:
+	return tr(Voyage.contract(key,id) if host.trip.tide else key+str(id))
+
+
+func _chart(trip: Journey) -> void:
+	var r := trip.run
+	_caption(tr("CHART")+"     "+tr("CHART_HOST") % (r.isles.size()+1))
+	for i in host.choices.size():
+		var b := rect(i)
+		var id: int = host.choices[i]
+		var col: Color = Chart.COLORS[id]
+		var hot: bool = host.cursor == i
+		var x := int(b.get_center().x)
+		_box(b,hot,col)
+		Chart.island(self,Vector2(x,63),id,hot)
+		_write(tr("ISLE"+str(id)),x,78,IVORY,92)
+		_write(tr("FAM"+str(id)),x,93,col,92)
+	var selected: int = host.choices[host.cursor]
+	draw_rect(Rect2(9,111,302,47),INK)
+	var perk := tr("CHART_PERK") % tr("FAM"+str(selected))
+	_write(tr("CHART_SOLO") if r.bell == 7 else perk,160,114,Chart.COLORS[selected],298)
+	_write(tr("FIELD"+str(selected)),160,129,IVORY,298)
+	_write(tr("FIELD_POWER"),160,144,QUIET,298)
+
+
+func _dock(trip: Journey) -> void:
+	var r := trip.run
+	draw_rect(Rect2(35,38,250,17),INK)
+	_write(tr("DOCK"),160,41,GOLD)
+	_options()
+	draw_rect(Rect2(10,141,300,17),INK)
+	var detail := tr("CHART") if r.stage == 2 else tr("DOCK_BOSS") % mini(60,Bells.life_cap(r.bell))
+	if r.stage == 4:
+		detail = tr("DOCK_NEXT") % tr("ISLE"+str(Voyage.open_isles(r)[0]))
+	_write(detail,160,144,ICE,296)
+
+
+func _tide_reward(trip: Journey) -> void:
+	var tally := Weave.counts(trip.run.items)
+	for i in host.choices.size():
+		var b := rect(i)
+		var hot: bool = i == host.cursor
+		var id: int = host.choices[i]
+		var family := Weave.family(id)
+		var tone: Color = Chart.COLORS[family] if id >= 0 else ICE
+		_box(b,hot,tone)
+		var y := int(b.position.y)+2
+		if id == -4:
+			_write(tr("ROLL") % trip.run.rolls,160,y,tone)
+		elif id < 0:
+			_write(tr("HEAL" if id == -1 else "RUSH" if id == -2 else "QUAKE"),60,y,tone)
+			_write(tr("HEAL_DESC" if id == -1 else "GAIN_MOVE"),201,y,IVORY)
+		else:
+			_icon(id,Vector2(17,y+5),tone)
+			_write(tr("R"+str(id)),50,y,IVORY,54)
+			var num := tally[family]+1
+			_write(tr("FAM"+str(family))+" "+str(num),101,y,tone,46)
+			_write(tr("D"+str(id)),218,y,IVORY,182)
+	var selected: int = host.choices[host.cursor]
+	draw_rect(Rect2(8,125,304,33),INK)
+	if selected >= 0:
+		var family := Weave.family(selected)
+		var n := tally[family]+1
+		var goal := 2 if n <= 2 else 4
+		var label := tr("FAM"+str(family))+"  "+str(n)+"/"+str(goal)
+		_write(label,160,127,Chart.COLORS[family],296)
+		_write(tr("SET"+str(family)+str(goal)),160,143,IVORY,296)
+	else:
+		_write(tr("WEAVE_RULE") if trip.run.bell != 7 else tr("SOLO_RUN"),160,127,GOLD)
+		_write(tr(Journey.SIGILS[trip.sigil()]),160,143,IVORY,294)

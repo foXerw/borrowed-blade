@@ -168,10 +168,12 @@ func _cast(foe_x: float) -> void:
 	braced = false
 	gale_cut = false
 	casting = stored
-	if casting.pillar():
+	if casting.pillar() or casting.skim() or casting.crash():
 		# Lock the return stroke here, before startup. A moving enemy can leave it.
 		casting = stored.duplicate() as EchoMove
-		casting.target = Vector2(roundf(foe_x), stored.target.y)
+		casting.flight = _facing
+		var origin := body.position.x if casting.skim() else foe_x
+		casting.target = Vector2(roundf(origin), stored.target.y)
 	stored = null
 	move = casting
 	connected = false
@@ -288,6 +290,8 @@ func hit_box() -> Rect2:
 	if mode not in [Mode.CUT, Mode.CAST] or frame < move.windup or frame >= move.windup + move.active:
 		return Rect2()
 	var reach := move.reach
+	if mode == Mode.CAST and (casting.skim() or casting.crash()):
+		return casting.return_box(frame)
 	if mode == Mode.CAST and casting.pillar():
 		return EchoMove.column(casting.target, reach)
 	if mode == Mode.CAST and casting.radial():

@@ -5,9 +5,9 @@ const Navigation = preload("res://ui/navigation.gd")
 const Rune = preload("res://art/resonance.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const WOOD := "res://levels/cinderwood.tscn"
-const ITEMS := ["EXPLORE", "PRACTICE", "STAGE", "RECORDS", "CONTROLS", "EXIT"]
+const ITEMS := ["TIDE", "EXPLORE", "PRACTICE", "RECORDS", "CONTROLS", "EXIT"]
 const Bindings = preload("res://run/bindings.gd")
-const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "BACK"]
+const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "STAGE", "BACK"]
 const NIGHT := Color("080d20ef")
 const GOLD := Color("ffc358")
 const ICE := Color("88f9e6")
@@ -26,6 +26,7 @@ var leaving := false
 
 func _ready() -> void:
 	Words.install()
+	$Court.set_tide_region(0)
 	if not Bindings.installed:
 		Bindings.install("user://bindings" if persist else "")
 	$Sound.volume = Words.preferences().sound
@@ -42,7 +43,7 @@ func _rows() -> Array:
 
 
 func _row_y(index: int) -> int:
-	if not picking:
+	if _rows().size() == 6:
 		return 61 + 16*index
 	return 108 - 9 * _rows().size() + 18 * index
 
@@ -53,22 +54,28 @@ func _select(index: int) -> void:
 		$Sound.play("cue", 0.85 + index*0.06)
 		if picking:
 			$Court.set_theme_index(index if index < 4 else 0)
+		elif index == 0:
+			$Court.set_tide_region(0)
+		else:
+			$Court.set_theme_index(0)
 
 
 func _back() -> void:
-	selected = 0 if picking else ITEMS.size() - 1
+	selected = ITEMS.find("PRACTICE") if picking else ITEMS.size() - 1
 	picking = false
 	$Court.set_theme_index(0)
 
 
 func _activate() -> void:
 	match _rows()[selected]:
-		"EXPLORE", "RECORDS":
+		"TIDE", "EXPLORE", "RECORDS":
+			preload("res://run/expedition.gd").at_sea = _rows()[selected] == "TIDE"
 			preload("res://run/expedition.gd").records = _rows()[selected] == "RECORDS"
 			leaving = true
 			get_tree().change_scene_to_file("res://levels/expedition.tscn")
 		"PRACTICE":
 			picking = true
+			$Court.set_theme_index(0)
 			selected = 0
 			$Sound.play("release")
 		"BACK": _back()
@@ -97,7 +104,7 @@ func _input(event: InputEvent) -> void:
 		if click and LANG_BUTTON.has_point(event.position):
 			Words.toggle_locale(persist)
 		for i in _rows().size():
-			if Rect2(CX-67, _row_y(i), 134, 18 if picking else 16).has_point(event.position):
+			if Rect2(CX-67, _row_y(i), 134, 16).has_point(event.position):
 				_select(i)
 				if click:
 					_activate()
@@ -157,9 +164,11 @@ func _draw() -> void:
 			for j in 8:
 				draw_rect(Rect2(CX+s*(64+j), y+1+j, 1, 16-2*j),back)
 			draw_rect(Rect2(CX-64,y+1 if s == -1 else y+16,128,1),c.darkened(0.3))
+			if items[i] == "TIDE":
+				draw_rect(Rect2(CX+s*62-1,y+3,2,12),ICE)
 			if active:
 				Rune.star(self,Vector2(CX+s*(56+roundi(2*sin(5*elapsed))),y+9),3,GOLD)
-		_center(tr(items[i]),CX,y+3,GOLD if active else IVORY)
+		_center(tr("CHIME_LOG" if items[i] == "RECORDS" else items[i]),CX,y+3,GOLD if active else IVORY)
 	draw_rect(Rect2(145,160,170,17), NIGHT)
 	_center(tr("PAD_ACCEPT" if pad else "KB_ACCEPT") + "  " + tr("CONFIRM"), 190, 163, IVORY)
 	_center(tr("PAD_LANG" if pad else "KB_LANG") + " " + tr("LANG"), 288, 163, ICE)

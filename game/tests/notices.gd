@@ -3,9 +3,9 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var output := FileAccess.open("res://../build/M8-Win64/Godot-Notices.txt", FileAccess.WRITE)
+	var output := FileAccess.open("res://../build/M9-Win64/Godot-Notices.txt", FileAccess.WRITE)
 	if output == null:
-		printerr("Create build/M8-Win64/ before generating notices")
+		printerr("Create build/M9-Win64/ before generating notices")
 		quit(1)
 		return
 	output.store_line("Godot Engine " + str(Engine.get_version_info().string))

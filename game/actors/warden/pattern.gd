@@ -1,6 +1,6 @@
 extends RefCounted
 ## Per-opponent adventure tactics. Training has no Pattern instance.
-enum Style { GATE, FROST, BELL }
+enum Style { GATE, FROST, BELL, ROOK, HOUND, ADMIRAL }
 const ACTIVE_TICKS := 7
 const RETREAT_TICKS := 8
 
@@ -17,7 +17,7 @@ var _last := -1
 
 
 func _init(kind: int, champion: bool, difficulty: int) -> void:
-	style = clampi(kind, Style.GATE, Style.BELL)
+	style = clampi(kind, Style.GATE, Style.ADMIRAL)
 	elite = champion
 	tier = clampi(difficulty, 0, 4)
 

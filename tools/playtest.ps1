@@ -10,7 +10,8 @@ Push-Location -LiteralPath $root
 try {
     $suites = @('smoke', 'combat', 'borrow', 'front', 'pattern', 'save_store', 'relics',
         'journey', 'pilgrimage', 'expedition', 'routes', 'boss', 'controls', 'rescue',
-        'stale', 'oath', 'marathon', 'package')
+        'stale', 'oath', 'marathon', 'package', 'weave', 'voyage', 'tide_foes',
+        'tide_regions', 'tide_ui', 'sea_run')
     function Invoke-GameProbe {
         param([string] $Suite, [string[]] $Extra = @())
         $lines = & $Godot --headless --path game --fixed-fps 60 --quit-after 300000 --script "res://tests/$Suite.gd" @Extra 2>&1
@@ -23,23 +24,24 @@ try {
     foreach ($suite in $suites) { Invoke-GameProbe -Suite $suite }
     if ($Matrix) {
         Invoke-GameProbe -Suite 'marathon' -Extra @('--', '--matrix')
+        Invoke-GameProbe -Suite 'sea_run' -Extra @('--', '--matrix')
         Invoke-GameProbe -Suite 'save_store' -Extra @('--', '--stress')
     }
     if ($Export) {
-        $folder = 'build/M8-Win64'
+        $folder = 'build/M9-Win64'
         New-Item -ItemType Directory -Path $folder -Force | Out-Null
-        $log = & $Godot --headless --path game --export-release Windows ../build/M8-Win64/BorrowedBlade-M8.exe 2>&1
+        $log = & $Godot --headless --path game --export-release Windows ../build/M9-Win64/BorrowedBlade-M9.exe 2>&1
         if ($LASTEXITCODE -ne 0 -or ($log -match 'ERROR')) {
             $log | ForEach-Object { Write-Host $_ }
             throw 'Export failed'
         }
         & $Godot --headless --path game --script res://tests/notices.gd
         if ($LASTEXITCODE -ne 0) { throw 'Engine license notices missing' }
-        Copy-Item -LiteralPath docs/06_qa/play-m8.txt -Destination "$folder/README.txt"
-        $zip = 'build/BorrowedBlade-M8-Win64.zip'
-        $files = @("$folder/BorrowedBlade-M8.exe","$folder/Godot-Notices.txt","$folder/README.txt")
+        Copy-Item -LiteralPath docs/06_qa/play-m9.txt -Destination "$folder/README.txt"
+        $zip = 'build/BorrowedBlade-M9-Win64.zip'
+        $files = @("$folder/BorrowedBlade-M9.exe","$folder/Godot-Notices.txt","$folder/README.txt")
         $other = Get-ChildItem -LiteralPath $folder | Where-Object { "$folder/$($_.Name)" -notin $files }
-        if ($other) { throw 'Use a clean build/M8-Win64 folder before packaging' }
+        if ($other) { throw 'Use a clean build/M9-Win64 folder before packaging' }
         Compress-Archive -LiteralPath $folder -DestinationPath $zip -Force
         Get-FileHash -LiteralPath $zip
     }

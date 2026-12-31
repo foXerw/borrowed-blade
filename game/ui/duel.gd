@@ -10,6 +10,10 @@ var rows := ROWS
 var listing := false
 var heal_left := 0
 var healed := 0
+const FAMILY_INK := [Color("6ceaff"),Color("ffcc69"),Color("ff8066")]
+var weave_flash := 0
+var weave_family := 0
+var sets := false
 const BAR := ["MOVE", "JUMP", "CUT", "DASH", "COUNTER", "MENU"]
 const ACTIONS := [&"move_right", &"jump", &"slash", &"evade", &"counter", &"options"]
 const Bindings = preload("res://run/bindings.gd")
@@ -58,7 +62,9 @@ func _option(key: String, direction := 1) -> void:
 			arena.set_paused(not arena.paused)
 		"RESUME": arena.set_paused(false)
 		"RETRY": arena.restart()
-		"BUILD": listing = true
+		"BUILD":
+			listing = true
+			sets = false
 		"HOME":
 			_release()
 			get_tree().change_scene_to_file("res://levels/front.tscn")
@@ -125,7 +131,10 @@ func _click(point: Vector2) -> void:
 func handle(event: InputEvent) -> bool:
 	if listing:
 		if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
-			listing = false
+			if arena.field and (event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"ui_left") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
+				sets = not sets
+			else:
+				listing = false
 		return true
 	if arena.paused and not nav.accepts(event):
 		return true
@@ -274,7 +283,7 @@ func _life(right: bool, health: int, full: int) -> void:
 	draw_rect(Rect2(start, 19, w, 1), tint.lightened(0.65))
 	for i in range(1, 5):
 		draw_rect(Rect2(x + 24 * i, 19, 1, 5), INK)
-	if right and arena.foe.keeper:
+	if right and arena.foe.is_boss():
 		var phase: int = arena.foe.phase
 		var grade := GOLD if phase == 1 else Rune.VIOLET
 		Rune.star(self,Vector2(251,21),3,grade)
@@ -284,6 +293,9 @@ func _life(right: bool, health: int, full: int) -> void:
 
 func _panel() -> void:
 	draw_rect(Rect2(0, 0, 320, 180), Color("060b19af"))
+	if listing and sets:
+		_sets()
+		return
 	if listing:
 		draw_rect(Rect2(12, 14, 296, 152), INK)
 		_center(tr("BUILD"),160,21,GOLD)
@@ -294,7 +306,10 @@ func _panel() -> void:
 			var suffix := str(spec.items[i])
 			_label(tr("R" + suffix),18,39+i*17,GOLD)
 			_label(tr("D" + suffix),83,39+i*17,IVORY)
-		_center(tr(["PULSE","HUNGER","STORM","SILENCE"][spec.sigil]),160,147,MINT)
+		if arena.field:
+			_center(tr("PAD_ACCEPT" if pad else "KB_ACCEPT")+"  "+tr("TO_SETS"),160,147,MINT)
+		else:
+			_center(tr(["PULSE","HUNGER","STORM","SILENCE"][spec.sigil]),160,147,MINT)
 		return
 	draw_rect(Rect2(78, 9, 164, 162), GOLD)
 	draw_rect(Rect2(79, 10, 162, 160), Color("0c192e"))
@@ -344,7 +359,7 @@ func _imprint(f: Knight) -> void:
 	var skill := f.stored
 	var ink := Color("8b9eaf")
 	if skill:
-		ink = Rune.VIOLET if skill.pillar() else GOLD if skill.radial() else MINT
+		ink = Rune.color_for(skill)
 	var label := tr(skill.label() if skill else &"SLOT")
 	var w := font.width(label)
 	var key := _key("COUNTER")
@@ -378,7 +393,7 @@ func _feedback() -> void:
 		line = tr("NOW") % _key("DASH")
 	elif arena.foe.state == Warden.Mode.CROWN:
 		ink = Rune.VIOLET
-		line = tr("CROWN")
+		line = tr("TIDE_PHASE" if arena.field else "CROWN")
 	elif arena.message_ticks > 0:
 		line = tr(arena.message)
 		if arena.message == &"PERFECT":
@@ -395,7 +410,10 @@ func _feedback() -> void:
 		return
 	var half := int(font.width(line) / 2.0) + 9
 	var y := 76 if arena.foe.state == Warden.Mode.WATCH else 40
-	if arena.foe.state == Warden.Mode.WATCH and arena.foe.keeper:
+	if arena.foe.state == Warden.Mode.WATCH and arena.field and arena.encounter.spec.style >= 3:
+		line = tr("TIDE_HINT"+str(arena.encounter.spec.style))
+		half = int(font.width(line) / 2.0) + 9
+	elif arena.foe.state == Warden.Mode.WATCH and arena.foe.keeper:
 		line = tr("BOSS_HINT")
 		half = int(font.width(line) / 2.0) + 9
 	draw_rect(Rect2(160 - half, y - 4, 2 * half + 1, 19), INK)
@@ -444,6 +462,8 @@ func _draw() -> void:
 	_bar()
 	if not arena.debug:
 		_imprint(f)
+		if arena.field:
+			_tide_hud()
 		if f.health > 0 and arena.foe.health > 0:
 			_feedback()
 	if arena.streak > 1 and arena.streak_left > 0:
@@ -457,3 +477,51 @@ func _draw() -> void:
 		_debug()
 	if arena.paused:
 		_panel()
+
+
+func _sets() -> void:
+	draw_rect(Rect2(6,4,308,172),INK)
+	var weave = arena.encounter.charms.weave
+	for group in 3:
+		var n: int = weave.counts_by_family[group]
+		var y := 10 + group*47
+		var col: Color = FAMILY_INK[group]
+		draw_rect(Rect2(18,y+5,284,1),Color(col,0.36))
+		draw_rect(Rect2(98,y-2,124,15),INK)
+		_center(tr("FAM"+str(group))+"  "+str(n)+"/4",160,y,col)
+		for step in [2,4]:
+			var row: String = tr("SET"+str(group)+str(step))
+			_center(str(step)+"  "+row,160,y+step*7,IVORY if n >= step else Color("91a4b9"))
+	_center(tr("PAD_DASH" if pad else "KB_MENU")+"  "+tr("BACK"),160,156,GOLD)
+
+
+func _tide_hud() -> void:
+	var weave = arena.encounter.charms.weave
+	# Secondary feedback stays below the borrowed move, away from the gold cue.
+	var line := ""
+	var ink := MINT
+	if weave_flash > 0:
+		if not arena.paused:
+			weave_flash -= 1
+		line = tr("FAM"+str(weave_family))
+		ink = FAMILY_INK[weave_family]
+	elif weave.reprisal:
+		line = tr("REVENGE")
+		ink = FAMILY_INK[2]
+	else:
+		for i in 3:
+			if weave.primed(i):
+				line = tr("PRIME"+str(i))
+				ink = FAMILY_INK[i]
+				break
+	if not line.is_empty():
+		draw_rect(Rect2(5,73,12+font.width(line),15),INK)
+		_label(line,11,75,ink)
+	if arena.field.ready_charge:
+		var label := tr("FIELD_FULL")
+		draw_rect(Rect2(303-font.width(label),54,12+font.width(label),15),INK)
+		_label(label,309-font.width(label),56,MINT)
+	for i in 3:
+		for j in 4:
+			var col: Color = FAMILY_INK[i] if j < weave.counts_by_family[i] else Color("35415a")
+			draw_rect(Rect2(74+i*19+j*4,27,3,3),col)

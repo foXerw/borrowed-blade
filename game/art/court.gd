@@ -6,6 +6,12 @@ const Foundry = preload("res://art/world_foundry.gd")
 const Chapel = preload("res://art/world_chapel.gd")
 const Throne = preload("res://art/world_throne.gd")
 const THEMES := [Grove, Foundry, Chapel, Throne]
+const TIDE_THEMES := [
+	preload("res://art/tide_harbor.gd"),
+	preload("res://art/tide_wind.gd"),
+	preload("res://art/tide_dam.gd"),
+	preload("res://art/tide_starfall.gd"),
+]
 const FLOOR := 139
 const LIGHT_RADIUS := 24
 
@@ -25,15 +31,27 @@ func _ready() -> void:
 			var d := Vector2(x - LIGHT_RADIUS, y - LIGHT_RADIUS).length() / LIGHT_RADIUS
 			light.set_pixel(x, y, Color(1, 1, 1, pow(maxf(0, 1 - d), 1.8)))
 	_light = ImageTexture.create_from_image(light)
-	set_theme_index(_theme)
+	_show_plate()
 
 
 func set_theme_index(index: int) -> void:
 	_theme = clampi(index, 0, THEMES.size() - 1)
+	_show_plate()
+
+
+# Separate entrance for the expedition. Existing indices and the default
+# forest stay unchanged, including callers that select a plate before _ready.
+func set_tide_region(index: int) -> void:
+	_theme = THEMES.size() + clampi(index, 0, TIDE_THEMES.size() - 1)
+	_show_plate()
+
+
+func _show_plate() -> void:
 	if not is_node_ready():
 		return
 	if not _plates.has(_theme):
-		var plate = THEMES[_theme].new(320, 180, 814)
+		var art: Script = THEMES[_theme] if _theme < THEMES.size() else TIDE_THEMES[_theme - THEMES.size()]
+		var plate = art.new(320, 180, 814)
 		plate.paint()
 		_plates[_theme] = plate.tex()
 	queue_redraw()
@@ -55,6 +73,8 @@ func _draw() -> void:
 			_shards()
 		3:
 			_ashes()
+		_:
+			TIDE_THEMES[_theme - THEMES.size()].animate(self, _light, _time)
 	for actor in [hero, foe]:
 		if is_instance_valid(actor) and actor.visible:
 			var w := clampi(roundi(13 - (FLOOR - actor.position.y) * 0.18), 4, 13)

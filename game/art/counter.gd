@@ -11,7 +11,7 @@ const AMBER := Color("ffb238")
 
 
 static func armed(c: Node2D, what: EchoMove, clock: float, bob: int, dash: bool) -> void:
-	var ink := Rune.VIOLET if what.pillar() else (AMBER if what.radial() else AQUA)
+	var ink := Rune.color_for(what)
 	var pivot := Vector2(5, -9 + bob)
 	var a := -2.98 if dash else -0.79 + 0.04 * sin(clock * 4)
 	var tip := pivot + Vector2.from_angle(a) * 17
@@ -29,7 +29,7 @@ static func cast(c: Node2D, what: EchoMove, tick: int) -> void:
 	if what.pillar():
 		_pillar(c, age, what)
 		return
-	var hue := AMBER if what.radial() else AQUA
+	var hue := Rune.color_for(what)
 	var pivot := Vector2(7, -11)
 	if age < 0:
 		var k := float(tick + 1) / what.windup
@@ -41,7 +41,10 @@ static func cast(c: Node2D, what: EchoMove, tick: int) -> void:
 		Rune.star(c, end, 3 + int(5 * k), WHITE)
 		return
 	var fade := clampf(1.0 - float(age - what.active + 1) / 7.0, 0, 1)
-	if what.radial():
+	if what.skim() or what.crash():
+		_sea(c,what,tick,fade)
+		Blade.sword(c,pivot,0.44 - (1-fade),7+18*fade,hue,what.crash())
+	elif what.radial():
 		_quake(c, age, what, fade)
 		Blade.sword(c, pivot, 0.60 - 1.2 * (1 - fade), 5 + 14 * fade, AMBER, true)
 	else:
@@ -109,3 +112,45 @@ static func _quake(c: Node2D, age: int, what: EchoMove, fade: float) -> void:
 		c.draw_line(end, end - Vector2(side * 12, 27 * fade), Color(AQUA, fade), 3)
 		c.draw_line(end, end - Vector2(side * 20, 18 * fade), Color(WHITE, fade), 1)
 		Rune.star(c, end, 4, WHITE)
+
+
+static func _sea(c: Node2D, what: EchoMove, tick: int, fade: float) -> void:
+	if fade <= 0:
+		return
+	var frame := (c.get_parent() as Node2D).transform * c.transform
+	var area := (frame.affine_inverse() * what.return_box(tick)).abs()
+	var base := Vector2(area.get_center().x,area.end.y).round()
+	var ink := Color(Rune.color_for(what),fade)
+	var core := Color(WHITE,fade)
+	var age := tick-what.windup
+	if what.skim():
+		# Crescent edge follows the same advancing collider even during a jump.
+		var side := what.flight * signi(roundi(frame.x.x))
+		for i in range(-23,24):
+			var x := base.x + side * (10-roundi(i*i*0.04))
+			var y := base.y-24+i
+			var tail := 4+roundi((24-absi(i))*0.89)
+			c.draw_rect(Rect2(x-(tail if side>0 else 0),y,tail,1),Color(BLUE,fade*0.33))
+			c.draw_rect(Rect2(x-(6 if side>0 else 0),y,6,1),ink)
+			c.draw_rect(Rect2(x-1,y,2,1),core)
+			if (i+age)%7 == 0:
+				c.draw_rect(Rect2(x-31*side-3,y,10,1),ink)
+		Rune.star(c,base+Vector2(side*7,-24),5,core)
+	else:
+		var r := roundi(area.size.x/2)
+		var drop := maxi(0,50-12*age)
+		var head := base-Vector2(0,drop+8)
+		c.draw_rect(Rect2(head.x-6,base.y-58,13,58-drop),Color(Rune.CORAL,fade*0.4))
+		c.draw_rect(Rect2(head.x-2,base.y-58,5,58-drop),core)
+		for d in [-1,1]:
+			c.draw_line(head,head+Vector2(10*d,-9),ink,5)
+			c.draw_line(head,head+Vector2(10*d,-9),core,2)
+			for i in range(2,r,5):
+				var h := roundi((6+((i*7)%12))*fade)
+				var start := base+Vector2(i*d,0)
+				c.draw_line(start,start+Vector2(4*d,-h),ink,4)
+			var edge := base+Vector2(d*r,-3)
+			c.draw_line(base,edge,core,3)
+			Rune.star(c,edge,5,core)
+			c.draw_line(edge,edge+Vector2(d*5,-13),ink,2)
+		Rune.star(c,head,8,core)
