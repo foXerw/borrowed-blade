@@ -15,6 +15,7 @@ var capture := false
 var board
 var trip: Journey
 var fights := 0
+var pairs := 0
 var ticks := 0
 var boss_frames := 0
 var saw_return := false
@@ -144,6 +145,7 @@ func _run() -> void:
 		_check(saved.problem == OK and saved.profile.marks == 1 and saved.profile.won == 1,"seal and win persisted")
 		saved.store.clear()
 		_check(fights == 7 and boss_frames > 0,"seven battles")
+		_check(pairs == 3,"three elite pairs in a new voyage")
 	_check(board.ui.overflows.is_empty(),"layout")
 	_end()
 
@@ -229,6 +231,8 @@ func _play(id: int) -> void:
 
 func _battle(arena: Node2D, id: int) -> void:
 	fights += 1
+	if arena.relay:
+		pairs += 1
 	arena.sound.volume = 0
 	arena.set_paused(false)
 	arena.assist = true
@@ -266,6 +270,8 @@ func _battle(arena: Node2D, id: int) -> void:
 			elif f.stored and not f.counter_queue:
 				_tap(KEY_L)
 			if capture:
+				if arena.relay and foe.gold() and arena.relay.reserve.health:
+					await _snapshot("pair"+str(arena.field.region))
 				if foe.state == Warden.Mode.TELL and foe.frame == 14:
 					await _snapshot("enemy"+str(arena.encounter.spec.style))
 				if foe.state == Warden.Mode.TELL and foe.phase == 2 and foe.frame == 12:

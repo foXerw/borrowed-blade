@@ -161,20 +161,21 @@ func opponent(hard: bool) -> Dictionary:
 	var tier: int = run.tier
 	var boss := stage == LAST
 	hard = not boss and (hard or run.bell == 4)
-	var style := 2 if boss else (roll(0) % 2 + int(hard)) % 2
-	var opening := (roll(1) % 2 + int(hard)) % 2
-	if tide:
-		var pair := Voyage.foe(run,hard,roll(0),roll(1))
-		style = pair[0]
-		opening = pair[1]
 	var hp: int = (Voyage.HEALTH[stage] if tide else RIVAL_HP[stage]) + (26 if hard else 0)
+	hp = Bells.enemy_hp(roundi(hp * (1.0 + 0.135*tier)),run.bell)
+	var spec: Dictionary
+	if tide:
+		spec = Voyage.foe(run,hard,roll(0),roll(1),hp)
+	else:
+		spec = {"style":2 if boss else (roll(0) % 2 + int(hard)) % 2,
+			"opening":(roll(1) % 2 + int(hard)) % 2,"hp":hp}
 	var damage: int = DAMAGE[stage] + (2 if hard else 0)
-	return {"tide":tide,"style":style, "opening":opening, "tier":tier, "elite":hard,
-		"hp":Bells.enemy_hp(roundi(hp * (1.0 + 0.135*tier)),run.bell),
+	spec.merge({"tide":tide,"tier":tier,"elite":hard,
 		"damage":damage + tier*2 + (6 if run.bell == 10 else 0),
 		"region":region(), "stage":stage, "oath":run.oath,"bell":run.bell,
-		"slot":opening if run.bell == 9 and run.slot < 0 else run.slot,"items":run.items.duplicate(),
-		"life":run.hp,"sigil":sigil()}
+		"slot":spec.opening if run.bell == 9 and run.slot < 0 else run.slot,"items":run.items.duplicate(),
+		"life":run.hp,"sigil":sigil()})
+	return spec
 
 
 func enter(hard: bool) -> void:

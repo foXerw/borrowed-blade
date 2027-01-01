@@ -23,6 +23,7 @@ var frame := 0
 var index := 0
 var move: Strike
 var connected := false
+var hit_targets: Array[Node2D] = []
 var health := 0
 var cooldown := 0
 var protection := 0
@@ -55,6 +56,7 @@ func reset(at: Vector2) -> void:
 	index = 0
 	frame = 0
 	connected = false
+	hit_targets.clear()
 	health = rules.max_hp
 	cooldown = 0
 	protection = 0
@@ -112,6 +114,7 @@ func _cut(stage: int, axis: float, foe_x: float, draw_cut := false) -> void:
 	move = rules.cuts[stage]
 	frame = 0
 	connected = false
+	hit_targets.clear()
 	slash_queue = 0
 	body.buffered = 0
 
@@ -177,6 +180,7 @@ func _cast(foe_x: float) -> void:
 	stored = null
 	move = casting
 	connected = false
+	hit_targets.clear()
 	frame = 0
 	clear_inputs()
 	released.emit(casting)

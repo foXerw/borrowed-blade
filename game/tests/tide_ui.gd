@@ -36,6 +36,9 @@ func _run() -> void:
 			else:
 				var id: int = game.offers()[0]
 				game.choose(id)
+			await _page("ROUTE")
+			if bell == 0:
+				await snapshot("m10-pair-route-"+lang)
 			game.enter(false)
 			game.win(40,-1,1,2)
 			game.choose(-1)
@@ -58,7 +61,7 @@ func _run() -> void:
 		await _page("RECORDS")
 		await _page("BOOK")
 		check(level.ui.overflows.is_empty(),"localized route coverage")
-		for row in ["SET02","SET04","SET12","SET14","SET22","SET24","TIDE_HINT5"]:
+		for row in ["SET02","SET04","SET12","SET14","SET22","SET24","TIDE_HINT5","RELAY_HINT"]:
 			check(level.ui.font.width(level.tr(row)) < 277,"hud "+row)
 		game.begin(514,1,2,0)
 		game.sail(1)

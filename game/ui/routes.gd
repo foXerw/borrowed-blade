@@ -203,11 +203,17 @@ func _route(trip: Journey) -> void:
 		var x := int(b.get_center().x)
 		var ink := ICE if not spec.elite and spec.style not in [2,5] else RED
 		_box(b,hot,ink)
-		_write(tr("ISLE3" if spec.style == 5 else host.choices[i]),x,48,ink,132)
+		var title: String = "ISLE3" if spec.style == 5 else host.choices[i]
+		_write(tr("RELAY_RISK" if spec.has("partner") else title),x,48,ink,132)
 		for d in [-1,1]:
 			Rune.star(self,Vector2(x+50*d,53),4 if hot else 2,ink)
-		_write(tr("ENEMY_"+str(spec.style)) if spec.style != 2 else tr("RUN_TITLE"),x,65,IVORY,137)
-		_write(tr("HP_DESC") % [spec.hp,spec.damage + 3*int(spec.sigil == 1)],x,82,QUIET,137)
+		var damage: int = spec.damage + 3*int(spec.sigil == 1)
+		if spec.has("partner"):
+			_write(tr("PAIR_"+str(spec.style))+" + "+tr("PAIR_"+str(spec.partner.style)),x,65,IVORY,137)
+			_write(tr("PAIR_HP") % [spec.hp,spec.partner.hp,damage],x,82,QUIET,137)
+		else:
+			_write(tr("ENEMY_"+str(spec.style)) if spec.style != 2 else tr("RUN_TITLE"),x,65,IVORY,137)
+			_write(tr("HP_DESC") % [spec.hp,damage],x,82,QUIET,137)
 		_write(tr("OPEN") % tr(Voyage.MOVES[spec.opening]),x,100,GOLD,135)
 	draw_rect(Rect2(9,125,302,32), INK)
 	var text := "BOSS_PAY" if trip.run.stage == Journey.LAST else "SAFE_PAY" if host.cursor == 0 else "HARD_PAY"

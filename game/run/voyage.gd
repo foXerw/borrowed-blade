@@ -5,14 +5,17 @@ const MOVES := ["RUSH","QUAKE","PILLAR","SKIM","CRASH"]
 const HEALTH := [94,112,138,152,176,194,402]
 const CHART := "CHART"
 const DOCK := "DOCK"
+const PAIRS := [[3,4], [3,1], [4,0]]
 
 
 static func launch(r: Dictionary) -> void:
-	r.merge({"isles":[],"rolls":2,"redrawn":false,"surges":0})
+	r.merge({"isles":[],"rolls":2,"redrawn":false,"surges":0,"relays":true})
 	r.room = CHART
 
 
 static func valid(r: Dictionary) -> bool:
+	if not r.get("relays",false) is bool:
+		return false
 	if not r.get("isles") is Array or not r.get("redrawn") is bool:
 		return false
 	if not r.get("rolls") is int or r.rolls < 0 or r.rolls > 12:
@@ -67,15 +70,25 @@ static func dock_choices(r: Dictionary) -> Array:
 	return result
 
 
-static func foe(r: Dictionary, hard: bool, draw: int, lead: int) -> Array[int]:
+static func foe(r: Dictionary, hard: bool, draw: int, lead: int, hp: int) -> Dictionary:
 	if r.stage == 6:
-		return [5,3+lead%2]
-	# Every pair of islands has both new specialists. An old guard can join an
-	# even-numbered battle. His elite alternative is always a specialist.
-	var primary: int = (r.seed + current(r) + r.stage + int(hard)) % 2
+		return {"style":5,"opening":3+lead%2,"hp":hp}
+	# Keep rooms in M9 saves exactly as rolled, including a retry at the door.
+	if hard and r.stage % 2 and r.get("relays",false):
+		return pair(current(r),draw%2,hp)
 	if not hard and r.stage%2 and draw%3 == 0:
-		return [lead%2,draw%2]
-	return [3+primary,3+primary]
+		return {"style":lead%2,"opening":draw%2,"hp":hp}
+	var primary: int = 3 + (r.seed + current(r) + r.stage + int(hard)) % 2
+	return {"style":primary,"opening":primary,"hp":hp}
+
+
+static func pair(island: int, first: int, hp: int) -> Dictionary:
+	var team: Array = PAIRS[island]
+	# Split the elite HP budget after tier and order adjustments. These four
+	# styles share IDs with their signature openers (rush, quake, skim, crash).
+	var back := roundi(hp * 0.5)
+	return {"style":team[first],"opening":team[first],"hp":hp-back,
+		"partner":{"style":team[1-first],"opening":team[1-first],"hp":back}}
 
 
 static func offers(r: Dictionary, code: int, avoid: Array = []) -> Array[int]:

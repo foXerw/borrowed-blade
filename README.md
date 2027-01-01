@@ -1,12 +1,12 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M9 试玩版 · 烬潮远征**　焚帆王把半座舰队沉进了星海。勇者手中的古剑「空铭」没有剑刃。等到潮鸦的旋刃逼近，借下这一招，带过风峡，留给沉星殿里的王。
+**M10 试玩版 · 双敌接力**　潮鸦在远处甩出旋刃，锚獒正等着接手。迎着金光借下潮刃，等它们站成一线，再一招贯穿两敌。
 
-![焚帆王](docs/media/m9-admiral.png)
+![潮港双敌接力，锚獒跃起，潮鸦候场](docs/media/m10-relay.png)
 
 ## 开始游戏
 
-下载过本地 Windows 试玩包的玩家，解压后运行 `M9-Win64/BorrowedBlade-M9.exe`。程序为未签名 x64 测试构建。二进制包与预览录像保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M10-Win64/BorrowedBlade-M10.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -14,7 +14,7 @@
 godot --path game
 ```
 
-第一次建议进 **烬潮远征 → 新冒险 → 标准 → 潮港 → 稳路**。轻点 D 开战，进入攻击标线。看到金光按 K，借招后按 L 回身反击。三次 J 可以连斩，遇到亮甲的敌人用反击破甲。要练手可从标题进入四座演武场，练习交替、突斩和震波。原来的「晨钟冒险」和「晨钟记录」在标题页。荧烬林道练习收进演武场。
+第一次建议进 **烬潮远征 → 新冒险 → 标准 → 潮港 → 稳路**。轻点 D 开战，进入攻击标线。看到金光按 K，借招后按 L 回身反击。三次 J 可以连斩，遇到亮甲的敌人用反击破甲。第二场选「险路 双敌」。想直接练习可进 **演武场 → 双敌接力**，按 Tab 或手柄 LB 切换岛屿。
 
 | 动作 | 键鼠默认 | 手柄默认 |
 |---|---|---|
@@ -25,7 +25,15 @@ godot --path game
 | 切换语言 | F2 | Back |
 | 仅训练场切招与重置 | Tab、R | LB、Y |
 
-标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m9.txt)。
+标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m10.txt)。
+
+## 双敌接力
+
+烬潮新局的第 2、4、6 场险路有两名敌人同时在场。潮港遇到潮鸦与锚獒，风峡遇到潮鸦与霜卫，天堤遇到锚獒与守卫。航路卡片显示先手、两人的血量和单次伤害。稳路仍是单挑。M9 在途存档沿用原遭遇。
+
+右上金色名字指示当前出手者。两人轮流攻击，另一人会走位，也能被打中。可以闪过前排借招，或先集中火力击倒其中一人。一次攻击对每人最多命中一次，只有首次命中触发护符和区域蓄力。两人都倒下才结算一场，重试回到双敌登场前。
+
+![蓄满的潮刃穿过两名敌人，第一击附加 9 点潮力](docs/media/m10-double.png)
 
 ## 烬潮远征
 
@@ -91,9 +99,9 @@ game/
 .\tools\playtest.ps1 -Godot 'C:\Godot\Godot_v4.5.1-stable_win64_console.exe' -Matrix -Export
 # 单跑完整冒险或图形回放
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
-godot --path game --fixed-fps 60 --script res://tests/sea_run.gd -- --capture
+godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
-[数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M9 验收记录](docs/06_qa/m9.md) · [M8 验收记录](docs/06_qa/m8.md) · [立项目标](docs/00_product/brief.md)
+[数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
 本版以短局复玩为目标，包含两篇冒险和两位双阶段首领，尚未制作大魔王终章。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

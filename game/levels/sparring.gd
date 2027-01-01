@@ -1,10 +1,15 @@
 extends Node2D
-## Deterministic order: accept commands, move both fighters, resolve contacts, present.
+## Deterministic order: accept commands, move fighters, resolve contacts, present.
 const Fighter = preload("res://combat/swordsman.gd")
 const Rules = preload("res://combat/rules.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const EchoMove = preload("res://combat/echo_move.gd")
 const Encounter = preload("res://run/encounter.gd")
+const Relay = preload("res://combat/relay.gd")
+const Voyage = preload("res://run/voyage.gd")
+var relay: Relay
+static var next_relay := false
+var practice_pair := false
 signal settled(victory: bool)
 signal finished
 var encounter: Encounter
@@ -46,9 +51,18 @@ var surges := 0
 
 
 func _ready() -> void:
+	if next_relay:
+		next_relay = false
+		practice_pair = true
+		_practice_room()
 	if encounter:
 		rules = encounter.prepare(rules)
 		theme_index = encounter.spec.region
+		if encounter.spec.has("partner"):
+			relay = Relay.new(foe)
+			$Court.partner = relay.units[1]
+			relay.units[1].warn.connect(sound.play.bind("warn"))
+			relay.units[1].swing.connect(_warden_swing.bind(relay.units[1]))
 	if next_theme >= 0:
 		theme_index = next_theme
 		next_theme = -1
@@ -62,7 +76,7 @@ func _ready() -> void:
 	hero.jumped.connect(_footfall.bind(4))
 	hero.landed.connect(_landed)
 	foe.warn.connect(sound.play.bind("warn"))
-	foe.swing.connect(_warden_swing)
+	foe.swing.connect(_warden_swing.bind(foe))
 	foe.phase_changed.connect(_crowning)
 	$Court.hero = hero
 	$Court.foe = foe
@@ -95,18 +109,18 @@ func _swing(index: int) -> void:
 	sound.play("swipe", [1.12, 1.38, 0.74][index])
 
 
-func _warden_swing() -> void:
-	if foe.technique.skim():
+func _warden_swing(actor: Warden) -> void:
+	if actor.technique.skim():
 		sound.play("skim",0.91)
-	elif foe.technique.crash():
+	elif actor.technique.crash():
 		sound.play("anchor",0.82)
-		fx.dust(Vector2(foe.danger().get_center().x,139),20)
-	elif foe.technique.pillar():
+		fx.dust(Vector2(actor.danger().get_center().x,139),20)
+	elif actor.technique.pillar():
 		sound.play("bell", 0.96)
-		fx.dust(Vector2(foe.danger().get_center().x,139),18)
-	elif foe.technique.radial():
+		fx.dust(Vector2(actor.danger().get_center().x,139),18)
+	elif actor.technique.radial():
 		sound.play("heavy", 0.72)
-		fx.dust(foe.position, 18)
+		fx.dust(actor.position, 18)
 	else:
 		sound.play("swipe", 0.65)
 
@@ -152,7 +166,24 @@ func request_counter() -> void:
 		_notice(&"NO_MOVE", 40)
 
 
+func _practice_room() -> void:
+	var spec := Voyage.pair(theme_index,0,160)
+	spec.merge({"tide":true,"region":theme_index,"stage":1,"tier":0,"elite":true,
+		"damage":12,"life":100,"sigil":-1,"items":[],"slot":-1})
+	encounter = Encounter.new(spec)
+
+
+func in_adventure() -> bool:
+	return encounter != null and not practice_pair
+
+
 func cycle_drill() -> void:
+	if practice_pair:
+		theme_index = (theme_index + 1) % Voyage.PAIRS.size()
+		_practice_room()
+		$Court.set_tide_region(theme_index)
+		restart()
+		return
 	if encounter:
 		return
 	foe.drill = (foe.drill + 1) % Warden.Drill.size()
@@ -183,9 +214,13 @@ func restart(reset_count := true) -> void:
 		captures = 0
 		counters = 0
 		perfects = 0
+	if relay:
+		foe = relay.units[0]
 	foe.reset(rules, POST, true)
 	if encounter:
 		encounter.start(fighter,foe)
+	if relay:
+		relay.reset(rules,encounter.spec.partner)
 	foe.show()
 	freeze = 0
 	focus = 0
@@ -219,7 +254,7 @@ func set_paused(value: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if fighter == null or hud.handle(event) or paused:
 		return
-	if not encounter and event.is_action_pressed(&"restart"):
+	if not in_adventure() and event.is_action_pressed(&"restart"):
 		restart()
 		return
 	if event.is_action_pressed(&"drill"):
@@ -267,26 +302,30 @@ func _physics_process(dt: float) -> void:
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if foe.state == Warden.Mode.WATCH and (axis or fighter.slash_queue or fighter.dash_queue or fighter.jump_queue or fighter.counter_queue):
 		foe.enter(Warden.Mode.CHASE)
-	if encounter and foe.state == Warden.Mode.DEAD:
+	if in_adventure() and foe.state == Warden.Mode.DEAD:
 		# Keep the secured imprint untouched throughout the victory animation.
 		fighter.clear_inputs()
 	fighter.step(dt, axis, Input.is_action_pressed(&"jump"), foe.position.x)
 	if fighter.mode == Fighter.Mode.DOWN:
-		if fighter.frame >= 72 and encounter:
+		if fighter.frame >= 72 and in_adventure():
 			_complete()
 		elif fighter.frame >= 90:
 			restart(false)
 		return
 	var was_gold := foe.gold()
-	foe.step(dt, hero.position)
+	if relay:
+		relay.step(dt,hero.position)
+		foe = relay.lead
+		if relay.reserve.state == Warden.Mode.DEAD and relay.reserve.frame == 12:
+			_break_apart(relay.reserve)
+	else:
+		foe.step(dt, hero.position)
 	if foe.gold() and not was_gold:
 		sound.play("cue")
 	if foe.state == Warden.Mode.DEAD:
 		if foe.frame == 12:
-			fx.burst(foe.position - Vector2(0, 15), -foe.facing, 0, 2)
-			sound.play("break")
-			foe.hide()
-		if foe.frame >= 64 and encounter:
+			_break_apart(foe)
+		if foe.frame >= 64 and in_adventure():
 			_complete()
 		elif foe.frame >= 100:
 			restart(false)
@@ -299,6 +338,12 @@ func _physics_process(dt: float) -> void:
 	if field and foe.state != Warden.Mode.WATCH:
 		field.tick(hero)
 	_resolve()
+
+
+func _break_apart(actor: Warden) -> void:
+	fx.burst(actor.position - Vector2(0,15),-actor.facing,0,2)
+	sound.play("break")
+	actor.hide()
 
 
 func _complete() -> void:
@@ -319,21 +364,25 @@ func _separate() -> void:
 		foe.position.x = hero.position.x - side * 15
 
 
-func _resolve() -> void:
-	var box := fighter.hit_box()
-	if not fighter.connected and box.has_area() and box.intersects(foe.hurt_box()):
-		fighter.connected = true
-		var counter := fighter.mode == Fighter.Mode.CAST
-		var direction := 1 if foe.position.x >= hero.position.x else -1
+func _strike(target: Warden) -> void:
+	# A moving blade can reach the second body several ticks later. Count a
+	# single swing for charms, field charge, healing, contracts and combo.
+	var first := not fighter.connected
+	var counter := fighter.mode == Fighter.Mode.CAST
+	var direction := 1 if target.position.x >= hero.position.x else -1
+	var guarded := target.armored()
+	var hit := fighter.move
+	fighter.hit_targets.append(target)
+	fighter.connected = true
+	if first:
 		var before := fighter.health
-		var guarded := foe.armored()
-		var hit := encounter.contact(fighter) if encounter else fighter.move
+		if encounter:
+			hit = encounter.contact(fighter)
 		if field and field.ready_charge:
 			hit = hit.duplicate(true)
 			hit.damage += field.take_bonus(counter)
 			surges += 1
-			fx.dust(foe.position,18)
-		var amount := foe.take_hit(hit, direction, counter)
+			fx.dust(target.position,18)
 		if not counter and fighter.index == 2:
 			finishers += 1
 		if fighter.health > before:
@@ -341,25 +390,42 @@ func _resolve() -> void:
 		freeze = fighter.move.freeze
 		streak += 1
 		streak_left = 48
-		total += amount
-		var at := foe.position - Vector2(direction * 7, 14)
-		fx.burst(at, direction, amount, 3 if counter else fighter.index)
 		if counter:
 			counters += 1
 			_notice(&"BREAK" if encounter and guarded else &"COUNTER_HIT", 32)
 			sound.play("impact", 0.84 if fighter.casting.radial() else 1.0)
 		else:
 			sound.play("heavy" if fighter.index == 2 else "strike", 1.16 if fighter.index == 1 else 1.0)
-		if foe.health == 0:
-			wins += 1
-			if encounter:
-				encounter.charms.win(fighter)
-				settled.emit(true)
-			else:
-				fighter.stored = null
-				hero.get_node("Hero").imprint = null
-			fighter.clear_inputs()
-			return
+	else:
+		_notice(&"DOUBLE_HIT",36)
+		sound.play("impact",1.24)
+	var amount := target.take_hit(hit,direction,counter)
+	total += amount
+	fx.burst(target.position - Vector2(direction * 7,14), direction, amount, 3 if counter else fighter.index)
+
+
+func _resolve() -> void:
+	var box := fighter.hit_box()
+	if box.has_area() and (not fighter.connected or relay):
+		if foe.health and foe not in fighter.hit_targets and box.intersects(foe.hurt_box()):
+			_strike(foe)
+		if relay:
+			var other := relay.reserve
+			if other.health and other not in fighter.hit_targets and box.intersects(other.hurt_box()):
+				_strike(other)
+			if not foe.health or not other.health:
+				relay.knocked_out()
+				foe = relay.lead
+	if foe.health == 0:
+		wins += 1
+		if in_adventure():
+			encounter.charms.win(fighter)
+			settled.emit(true)
+		else:
+			fighter.stored = null
+			hero.get_node("Hero").imprint = null
+		fighter.clear_inputs()
+		return
 	if foe.state != Warden.Mode.LUNGE or foe.spent:
 		return
 	var danger := foe.hit_box()
@@ -389,7 +455,7 @@ func _resolve() -> void:
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	fighter.take_hit(knockback)
 	injuries += 1
-	if encounter and not fighter.health:
+	if in_adventure() and not fighter.health:
 		settled.emit(false)
 	freeze = maxi(freeze, 4)
 	streak = 0

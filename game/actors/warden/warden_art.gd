@@ -507,7 +507,7 @@ func _draw() -> void:
 		ink.a = clampf((14.0 - f) / 9.0, 0.0, 1.0)
 	var slope := 0.17
 	var feet := Vector4i(-6, 0, 5, 0)
-	if mode == Warden.Mode.CHASE:
+	if actor.walking():
 		feet = _stride()
 		slope = 0.12 if _retreating() else -0.08
 	elif mode == Warden.Mode.CROWN:

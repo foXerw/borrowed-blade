@@ -6,7 +6,7 @@ const Pattern = preload("res://actors/warden/pattern.gd")
 const Keeper = preload("res://actors/warden/keeper.gd")
 const Tide = preload("res://actors/warden/tide.gd")
 enum Drill { ALTERNATE, RUSH, QUAKE }
-enum Mode { WATCH, CHASE, TELL, LUNGE, REST, STUN, DEAD, CROWN }
+enum Mode { WATCH, CHASE, TELL, LUNGE, REST, STUN, DEAD, CROWN, STANDBY }
 
 signal warn
 signal swing
@@ -29,9 +29,11 @@ var tide: Tide
 var phase := 1
 var _next_quake := false
 var _player_x := 0.0
+var sidestepping := false
 
 
 func reset(book: Rules, at: Vector2, wait_for_input: bool) -> void:
+	sidestepping = false
 	keeper = null
 	tide = null
 	phase = 1
@@ -85,6 +87,10 @@ func is_boss() -> bool:
 
 func airborne() -> bool:
 	return tide != null and (state == Mode.CROWN or (state == Mode.TELL and technique.crash() and tide.lift > 0))
+
+
+func walking() -> bool:
+	return state == Mode.CHASE or (state == Mode.STANDBY and sidestepping)
 
 
 ## A saved imprint is a kind, never an attack resource from another room.

@@ -17,6 +17,7 @@ const LIGHT_RADIUS := 24
 
 var hero: CharacterBody2D
 var foe: Node2D
+var partner: Node2D
 var _theme := 0
 var _plates: Dictionary[int, Texture2D] = {}
 var _light: Texture2D
@@ -75,7 +76,7 @@ func _draw() -> void:
 			_ashes()
 		_:
 			TIDE_THEMES[_theme - THEMES.size()].animate(self, _light, _time)
-	for actor in [hero, foe]:
+	for actor in [hero, foe, partner]:
 		if is_instance_valid(actor) and actor.visible:
 			var w := clampi(roundi(13 - (FLOOR - actor.position.y) * 0.18), 4, 13)
 			var x := roundi(actor.position.x)

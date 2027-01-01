@@ -28,7 +28,7 @@ func render(c: Node2D, w: Warden) -> void:
 	if w.tide.reversed and w.state in [Mode.TELL, Mode.LUNGE, Mode.REST]:
 		dir = -dir
 	c.draw_set_transform(at, 0, Vector2(dir, 1))
-	var step: int = STEP[(f / 2) % 8] if w.state == Mode.CHASE else 0
+	var step: int = STEP[(f / 2) % 8] if w.walking() else 0
 	var posture := Vector2(0, roundi(sin(f * 0.15)))
 	match w.state:
 		Mode.STUN: posture = Vector2(-4, -1) if f < 5 else Vector2(-2, 2)

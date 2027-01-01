@@ -38,7 +38,7 @@ func setup(parent: Node2D) -> void:
 	arena = parent
 	if not Bindings.installed:
 		Bindings.install("user://bindings" if persist else "")
-	if parent.encounter:
+	if parent.in_adventure():
 		rows = ADVENTURE
 	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
@@ -154,7 +154,7 @@ func handle(event: InputEvent) -> bool:
 			if not arena.debug and Rect2(6, 34, 85, 20).has_point(event.position):
 				arena.request_counter()
 				return true
-			if not arena.encounter and arena.foe.state == Warden.Mode.WATCH and Rect2(227, 34, 87, 20).has_point(event.position):
+			if not arena.in_adventure() and arena.foe.state == Warden.Mode.WATCH and Rect2(227, 34, 87, 20).has_point(event.position):
 				arena.cycle_drill()
 				return true
 		if event.button_index == MOUSE_BUTTON_LEFT and event.position.y >= 161:
@@ -291,6 +291,35 @@ func _life(right: bool, health: int, full: int) -> void:
 			draw_rect(Rect2(251+n*30,27,28,2),grade if n < phase else Color("403149"))
 
 
+func _pair_life() -> void:
+	# The two strips never change places. Gold marks the only foe that can
+	# attack, both here and above the matching actor in the arena.
+	draw_rect(Rect2(187,3,128,25),INK)
+	for i in 2:
+		var actor: Warden = arena.relay.units[i]
+		var active: bool = actor == arena.foe and actor.health > 0
+		var x := 190 + 63*i
+		var ink := GOLD if active else Color("8ea5c3") if actor.health else Color("586077")
+		var name_text := tr("PAIR_"+str(actor.pattern.style))
+		_label(name_text,x,6,ink)
+		var hp := str(actor.health)
+		_label(hp,x+59-font.width(hp),6,IVORY if actor.health else ink)
+		draw_rect(Rect2(x,19,59,5),Color("452839"))
+		var fill := ceili(59.0*actor.health/actor.rules.foe_hp)
+		draw_rect(Rect2(x,19,fill,5),RED if active else Color("aa5260"))
+		draw_rect(Rect2(x,19,fill,1),ink)
+		if active:
+			draw_rect(Rect2(x,26,59,1),ink)
+			if actor.state not in [Warden.Mode.WATCH,Warden.Mode.TELL,Warden.Mode.LUNGE,Warden.Mode.STUN]:
+				draw_set_transform(-arena.get_node("Camera").offset)
+				var at := actor.position - Vector2(0,47 + roundi(arena.relay.flash * 0.35))
+				for s in [-1,1]:
+					var tip := at+Vector2(s*4,-3)
+					draw_line(at,tip,INK,4)
+					draw_line(at,tip,GOLD,2)
+				draw_set_transform(Vector2.ZERO)
+
+
 func _panel() -> void:
 	draw_rect(Rect2(0, 0, 320, 180), Color("060b19af"))
 	if listing and sets:
@@ -330,7 +359,7 @@ func _panel() -> void:
 		elif key == "ASSIST":
 			value = tr("ON" if arena.assist else "OFF")
 		elif key == "DRILL":
-			value = tr(Warden.Drill.keys()[arena.foe.drill])
+			value = tr("ISLE"+str(arena.theme_index)) if arena.practice_pair else tr(Warden.Drill.keys()[arena.foe.drill])
 		if not value.is_empty():
 			_label(value, 219 - font.width(value), y, MINT)
 
@@ -348,6 +377,8 @@ func _debug() -> void:
 	draw_set_transform(-arena.get_node("Camera").offset)
 	for rect in [f.hurt_box(), w.hurt_box()]:
 		draw_rect(rect, MINT, false, 1)
+	if arena.relay and arena.relay.reserve.health:
+		draw_rect(arena.relay.reserve.hurt_box(), MINT, false, 1)
 	for rect in [f.hit_box(), w.hit_box()]:
 		if rect.has_area():
 			draw_rect(rect, Color("ff553852"))
@@ -371,14 +402,14 @@ func _imprint(f: Knight) -> void:
 		draw_rect(Rect2(35 + w, 39, hint - 5, 11), ink)
 		_label(key, 38 + w, 39, INK)
 		draw_rect(Rect2(8, 53, 26 + w + hint, 1), ink)
-	if arena.encounter:
+	if arena.in_adventure():
 		var primed: int = arena.encounter.charms.primed()
 		if heal_left or primed >= 0:
 			var buff := tr("HP_GAIN") % healed if heal_left else tr("R"+str(primed))
 			draw_rect(Rect2(5,56,12+font.width(buff),15),INK)
 			_label(buff,11,58,MINT)
 	elif arena.foe.state == Warden.Mode.WATCH:
-		var mode := tr(Warden.Drill.keys()[arena.foe.drill])
+		var mode := tr("ISLE"+str(arena.theme_index)) if arena.practice_pair else tr(Warden.Drill.keys()[arena.foe.drill])
 		var tab := _key("DRILL")
 		var left := 304 - font.width(mode) - font.width(tab)
 		draw_rect(Rect2(left - 5, 34, 319 - left, 20), INK)
@@ -410,7 +441,10 @@ func _feedback() -> void:
 		return
 	var half := int(font.width(line) / 2.0) + 9
 	var y := 76 if arena.foe.state == Warden.Mode.WATCH else 40
-	if arena.foe.state == Warden.Mode.WATCH and arena.field and arena.encounter.spec.style >= 3:
+	if arena.foe.state == Warden.Mode.WATCH and arena.relay:
+		line = tr("RELAY_HINT")
+		half = int(font.width(line) / 2.0) + 9
+	elif arena.foe.state == Warden.Mode.WATCH and arena.field and arena.encounter.spec.style >= 3:
 		line = tr("TIDE_HINT"+str(arena.encounter.spec.style))
 		half = int(font.width(line) / 2.0) + 9
 	elif arena.foe.state == Warden.Mode.WATCH and arena.foe.keeper:
@@ -448,12 +482,15 @@ func _draw() -> void:
 	var f: Knight = arena.fighter
 	_telegraph()
 	_life(false, f.health, f.rules.max_hp)
-	_life(true, arena.foe.health, f.rules.foe_hp)
+	if arena.relay:
+		_pair_life()
+	else:
+		_life(true, arena.foe.health, f.rules.foe_hp)
 	draw_rect(Rect2(9, 27, 58, 3), INK)
 	var w := roundi(58 * (1.0 - float(f.cooldown) / f.rules.recharge))
 	draw_rect(Rect2(9, 27, w, 2), GOLD if f.cooldown else MINT)
 	draw_rect(Rect2(135, 7, 50, 18), INK)
-	if arena.encounter:
+	if arena.in_adventure():
 		_center(tr("RUN_FOES") % (arena.encounter.spec.stage + 1), 160, 10, GOLD)
 		if not arena.paused:
 			heal_left = maxi(0,heal_left-1)

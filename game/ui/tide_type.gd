@@ -1,6 +1,7 @@
 extends RefCounted
 ## Eleven-pixel custom Han glyphs for the Cindertide expedition.
 const PATHS := {
+	"双": "014136280a 032548 51a1875a 627689aa",
 	"潮": "0011 0314 0a17 2151 4042 2327575323 2555 2959 474a 6a7770a0aa9a 73a3 76a6",
 	"远": "0011 0323280a 284aaa 4191 33a3 535738 737898a7",
 	"征": "2002 2305 141a 4191 717a 75a5 4449 3aaa",
