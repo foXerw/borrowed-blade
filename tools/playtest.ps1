@@ -11,7 +11,7 @@ try {
     $suites = @('smoke', 'combat', 'borrow', 'front', 'pattern', 'save_store', 'relics',
         'journey', 'pilgrimage', 'expedition', 'routes', 'boss', 'controls', 'rescue',
         'stale', 'oath', 'marathon', 'package', 'weave', 'voyage', 'tide_foes',
-        'tide_regions', 'tide_ui', 'relay', 'sea_run')
+        'tide_regions', 'tide_ui', 'relay', 'sea_run', 'lastlight')
     function Invoke-GameProbe {
         param([string] $Suite, [string[]] $Extra = @())
         $lines = & $Godot --headless --path game --fixed-fps 60 --quit-after 300000 --script "res://tests/$Suite.gd" @Extra 2>&1
@@ -28,20 +28,20 @@ try {
         Invoke-GameProbe -Suite 'save_store' -Extra @('--', '--stress')
     }
     if ($Export) {
-        $folder = 'build/M10-Win64'
+        $folder = 'build/M12-Win64'
         New-Item -ItemType Directory -Path $folder -Force | Out-Null
-        $log = & $Godot --headless --path game --export-release Windows ../build/M10-Win64/BorrowedBlade-M10.exe 2>&1
+        $log = & $Godot --headless --path game --export-release Windows ../build/M12-Win64/BorrowedBlade-M12.exe 2>&1
         if ($LASTEXITCODE -ne 0 -or ($log -match 'ERROR')) {
             $log | ForEach-Object { Write-Host $_ }
             throw 'Export failed'
         }
         & $Godot --headless --path game --script res://tests/notices.gd
         if ($LASTEXITCODE -ne 0) { throw 'Engine license notices missing' }
-        Copy-Item -LiteralPath docs/06_qa/play-m10.txt -Destination "$folder/README.txt"
-        $zip = 'build/BorrowedBlade-M10-Win64.zip'
-        $files = @("$folder/BorrowedBlade-M10.exe","$folder/Godot-Notices.txt","$folder/README.txt")
+        Copy-Item -LiteralPath docs/06_qa/play-m12.txt -Destination "$folder/README.txt"
+        $zip = 'build/BorrowedBlade-M12-Win64.zip'
+        $files = @("$folder/BorrowedBlade-M12.exe","$folder/Godot-Notices.txt","$folder/README.txt")
         $other = Get-ChildItem -LiteralPath $folder | Where-Object { "$folder/$($_.Name)" -notin $files }
-        if ($other) { throw 'Use a clean build/M10-Win64 folder before packaging' }
+        if ($other) { throw 'Use a clean build/M12-Win64 folder before packaging' }
         Compress-Archive -LiteralPath $folder -DestinationPath $zip -Force
         Get-FileHash -LiteralPath $zip
     }

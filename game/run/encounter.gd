@@ -33,6 +33,10 @@ func prepare(template: Rules) -> Rules:
 			rules.quake.damage -= 6
 	rules.rush.tell_ticks -= pace
 	rules.quake.tell_ticks -= pace
+	if spec.get("lesson",false):
+		rules.rush.tell_ticks = 54
+		rules.recover = 51
+		rules.perfect_ticks = 8
 	preload("res://run/bells.gd").modify(rules,spec.get("bell",0))
 	charms.prepare(rules)
 	return rules

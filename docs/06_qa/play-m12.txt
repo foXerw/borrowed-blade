@@ -1,0 +1,91 @@
+勇者，借一招！  /  BORROWED BLADE
+M12  •  末灯村序章  /  LASTLIGHT  •  0.12.0-playtest  •  Windows x64
+
+解压后双击 BorrowedBlade-M12.exe。请保留 Godot-Notices.txt。
+离线试玩版，未签名。无需安装或 Steam 登录。只含原创非音乐音效。
+
+故事  末灯村
+从标题第一项开始。按 Enter 或手柄 A 翻页，Esc 或 B 跳过当前对话。F2 随时切换中英文。
+拿灯出门，跳过木箱。敲草靶让孩子们跟着学。去找守桥人，跳过试桥上的两处断口。
+村钟落下后，帮雀子挪桌子，回到师父身边接住她的手。沿黑线点灯，拾借据，找雀子拿剑。
+按提示靠近目标后确认。手柄 A 优先交互，离开互动范围后跳跃。鼠标按住左键朝光标走，
+右键跳跃，靠近目标点击人物或屏幕下方操作栏。村街按 Esc 或 Start 暂停，可回标题。
+封桥岗能靠 J 连斩通关。也可走近敌人，等菱形变金按 K，再按 L 反击。战败可以重来。
+拾门牌、拉开闩、留信后向右走，选一种战技出村。序章到此结束，故事第一章待续。
+story 与晨钟和烬潮的存档分开。重新开始只替换故事进度。战斗时退出会回到本场入口。
+
+双敌接力
+在「演武场」选「双敌接力」，Tab 或手柄 LB 切换海岸，R 或手柄 Y 重置。
+烬潮新局每座岛的第二战选择「险路 双敌」即可遇到。M9 未完的航程仍按旧规则继续。
+潮港是潮鸦和锚獒，风峡是潮鸦和霜卫，天堤是锚獒和守卫。右上方金名标出当前出手者。
+两个对手都能受伤。试着让他们站在同一侧，借潮刃一次贯穿两人。
+同一招每人最多命中一次。蓄力和护符的命中效果只在首次命中时触发。两人都倒下才获胜。
+
+烬潮短局建议
+在标题选「烬潮远征」→「新冒险」→「标准」→「潮港」→「稳路」。
+移动开战。进入敌方标线，菱形变金时按 K，借招成功后按 L 反击。
+最多持有一招，满槽不会覆盖，可以带到下一场。普通三连斩也能造成伤害。
+
+默认操作                    键鼠                       手柄
+左右移动                     A / D 或方向键             左摇杆或十字键
+跳跃                         空格                       A
+连斩 / 闪避 / 反击           J / K 或 Shift / L         X / B / RB
+鼠标战斗                     左键斩击、右键闪避、中键反击
+暂停 / 确认 / 返回           Esc / Enter / Esc          Start / A / B
+切换语言                     F2                         Back 或 View
+战斗快捷键                   F1 金光缓速，F3 调试，F4 震动，M 音量
+在设置中改键。冒险暂停后选择「护符」，再按确认查看套装连携。
+
+航路与区域
+三个区域各两场，区域顺序自选，打完两个区域后自动前往剩下的一处。
+普通规则下各区首战至少出现一件当地流派的护符，已收齐该系时除外。
+潮港站在亮灯台上，风峡追着风眼并起跳，天堤在光台亮起时站上去。
+蓄满后下次命中伤害 +5，若为反击则 +9。终战两种场地交替，满蓄力不会过期。
+险路通常多一个候选护符和一次换符。每局初始有两次换符，每次奖励最多换一组。
+每两战可靠岸，选回血、加重来、增加换符次数或补招。根据现状显示可用选项。
+终战最少 60 血，血月上限 50。首领允许从门口无限重试，归来潮令要求零重试。
+
+对手
+潮鸦锁定低空潮刃，可以起跳，或者向来刃方向走出落点。借来的弯月会飞过战场。
+锚獒腾跃锁定地面，离开落点或起跳即可避开。借来的崩潮会在敌人脚下扩散。
+焚帆王半血换岸，注意回潮从上一处潮印反扫。可离印、留印借招或打断连段。
+
+构筑与复玩
+回声两件，持招时精准闪避可让下次命中的反击返招。四件，入场空槽得震波，首次反击命中可返招。
+连锋两件，第三刀命中重置闪避并短暂护身。四件，第三刀命中时空槽得突斩。
+余火两件，受伤未倒地时空槽得震波。四件，受伤后命中反击可挡下次伤害。
+追锋在闪避第 5 至 12 帧按斩击可回身出第二刀，起刀失去无敌。静钟可无方向原地格挡，按早会受伤。
+战技页打开「十二潮令」，每个目标有三种战技印记。专精集齐同系四件，三火集齐三系各两件。
+难度 0 和 1 初始可用，通关已解锁的最高档开下一档，最高 4。今日挑战按 UTC 日期生成。
+晨钟冒险、林道与守钟者仍在。两篇的进度、难度、记录和印记分开保存，共用控制设置。
+房间入口自动保存，重进从当前房间开头继续。双代回退可能损失上一次选择，请避免多开。
+Windows 目录为 %APPDATA%\Godot\app_userdata\Borrowed Blade。
+
+ENGLISH
+Extract and run BorrowedBlade-M12.exe. F2 changes language. Keep Godot-Notices.txt alongside it.
+Choose Story / Lastlight on the title screen. Enter or A advances dialogue or interacts nearby.
+Esc or B skips the current exchange. Start pauses. With a mouse, hold left to walk toward the pointer,
+right to jump and click the nearby character or the lower bar to interact. F2 changes language.
+Take the lamp, hop the crate and speak to the ferryman. Cross both gaps. After the bell falls,
+move the table, catch Sang's hand, light the lamp, follow the thread and collect the note.
+Take the sword from Pip. At the gate try a three-hit combo, or dodge on gold and cast.
+Take the nameplate, open the gate, leave a message and select a technique to finish the prologue.
+The story save is separate. Resume retries an unfinished duel. Chapter one is in development.
+
+Try Tag Duel in Training. Tab or LB switches islands. R or Y resets the pair.
+In a fresh Cindertide run, pick Elite Pair in the second fight on each island. M9 runs keep their original encounters.
+Gold highlights the attacker. Both enemies can take damage. Line them up and cast Skim through both.
+Each move can hit each foe once. Only the first hit activates charms and field charge. Defeat both to win.
+For a separate run choose Cindertide, New Run, Classic, Tide Port and Safe. This is an unsigned offline playtest.
+Move with A/D or the arrows. Jump with Space. J slashes, K dodges, L casts. Mouse left/right/middle also work.
+Pad defaults are stick or D-pad, A to jump, X to slash, B to dodge, RB to cast, Start to pause.
+Stand inside the mark and dodge on gold. One move carries across rooms. A full slot keeps its move.
+Jump over the Rook blade or leave the Hound mark. After half health the Admiral sends a reverse blade from the previous landing.
+Visit all three islands in your chosen order. Hold a lit dock, follow the wind or step onto a flashing plate.
+One full charge adds 5 damage to your next hit or 9 to a counter. Two effects alternate in the seventh battle.
+Elites normally offer three charms and one reroll token. Reroll at most once per reward. Resupply after each island.
+In pause, pick Charms and press confirm again to inspect set bonuses. Two and four pieces activate each set.
+Echo refunds counters. Edge links finishers to dashes. Ember turns damage taken into counter and shield opportunities.
+Try Gale to slash during a dodge, or Still Bell to parry without moving. Pick Tide Orders on the technique page.
+The original Expedition has separate saves, difficulty and seals. Autosaves resume at room entrances.
+Do not run multiple instances. The boss has free retries. The daily seed uses UTC.

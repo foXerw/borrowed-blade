@@ -1,20 +1,22 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M10 试玩版 · 双敌接力**　潮鸦在远处甩出旋刃，锚獒正等着接手。迎着金光借下潮刃，等它们站成一线，再一招贯穿两敌。
+**M12 试玩版 · 末灯村**　村口的钟只掉了一次，师父却把阿栗推开了十七次。第十八次，试着接住她的手。
 
-![潮港双敌接力，锚獒跃起，潮鸦候场](docs/media/m10-relay.png)
+![黄昏的末灯村，孩子们等着看阿栗拿木剑试草靶](docs/media/m12-street.png)
+
+标题第一项 **故事  末灯村** 可游玩整个序章。提灯、试桥、寻找借据、接过空铭，再到封桥岗挑战铜守卫。出村时可以预览并选定下一章的战技。故事第一章待续，晨钟和烬潮仍能从标题独立游玩。
+
+[序章实机与验收](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m12.txt)
 
 ## M11 故事设计 · 天亮就还
 
-村口的钟只掉了一次，师父却把阿栗推开了十七次。阿栗带着一柄没刃的剑去找大魔王，要替她讨回一个动作。
-
 [世界与人物](docs/01_story/world.md) · [主线分场稿（含结局）](docs/01_story/main-story.md) · [逐关设计](docs/02_levels/campaign.md) · [敌人与首领](docs/02_levels/encounters.md) · [制作计划与验收](docs/06_qa/m11.md)
 
-故事模式已完成设计，可玩版本仍为 M10。用 PowerShell 7 运行 `pwsh -NoProfile -File ./tools/storybook.ps1` 即可生成离线手册 `build/BorrowedBlade-M11.html`，在路线预览中调整三岸顺序、选择支线并查看结局条件。
+用 PowerShell 7 运行 `pwsh -NoProfile -File ./tools/storybook.ps1` 即可生成离线手册 `build/BorrowedBlade-M11.html`，在路线预览中调整三岸顺序、选择支线并查看结局条件。
 
 ## 开始游戏
 
-拿到 Windows 试玩包后，解压运行 `M10-Win64/BorrowedBlade-M10.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M12-Win64/BorrowedBlade-M12.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -22,7 +24,7 @@
 godot --path game
 ```
 
-第一次建议进 **烬潮远征 → 新冒险 → 标准 → 潮港 → 稳路**。轻点 D 开战，进入攻击标线。看到金光按 K，借招后按 L 回身反击。三次 J 可以连斩，遇到亮甲的敌人用反击破甲。第二场选「险路 双敌」。想直接练习可进 **演武场 → 双敌接力**，按 Tab 或手柄 LB 切换岛屿。
+第一次建议从末灯村开始。按 Enter 翻页或与附近的目标互动，Esc 跳过当前对话。手柄 A 靠近目标时交互，离开后跳跃。村街上按住鼠标左键跟随光标，右键跳跃，在目标附近点击提示互动。战斗时看到金光按 K，借招后按 L 回身反击。三次 J 可以连斩。
 
 | 动作 | 键鼠默认 | 手柄默认 |
 |---|---|---|
@@ -33,9 +35,13 @@ godot --path game
 | 切换语言 | F2 | Back |
 | 仅训练场切招与重置 | Tab、R | LB、Y |
 
-标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m10.txt)。
+标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m12.txt)。
 
 ## 双敌接力
+
+![潮港双敌接力，锚獒跃起，潮鸦候场](docs/media/m10-relay.png)
+
+想直接练习可进 **演武场 → 双敌接力**，按 Tab 或手柄 LB 切换岛屿。
 
 烬潮新局的第 2、4、6 场险路有两名敌人同时在场。潮港遇到潮鸦与锚獒，风峡遇到潮鸦与霜卫，天堤遇到锚獒与守卫。航路卡片显示先手、两人的血量和单次伤害。稳路仍是单挑。M9 在途存档沿用原遭遇。
 
@@ -85,13 +91,13 @@ godot --path game
 
 ![十二晨钟挑战](docs/media/m8-ring.png)
 
-游戏只在本机保存进度。Windows 默认路径为 `%APPDATA%\Godot\app_userdata\Borrowed Blade`。每次房间切换保存，退出战斗后从该战入口继续。晨钟进度用 chime，烬潮进度用 tide。双代进度与键位可回退，恢复旧代可能丢失最后一次选择。请勿同时打开多个实例。
+游戏只在本机保存进度。Windows 默认路径为 `%APPDATA%\Godot\app_userdata\Borrowed Blade`。故事按剧情节点保存，文件前缀为 story。晨钟用 chime，烬潮用 tide。未完成的战斗从该战入口继续。双代进度与键位可回退，恢复旧代可能丢失最后一次选择。请勿同时打开多个实例。
 
 ## 工程与测试
 
 ```text
 game/
-├── levels/           标题、冒险、林道、演武场、设置
+├── levels/           标题、末灯村、冒险、林道、演武场、设置
 ├── actors/           勇者与守卫状态机、像素动画和首领
 ├── combat/           帧数据、三段连斩、闪避、招式和音效
 ├── run/              房间状态、护符、晨钟、存档和键位
@@ -106,10 +112,11 @@ game/
 # 额外跑两篇共 72 局、损坏恢复压力测试和打包，需先安装同版本 Windows 导出模板
 .\tools\playtest.ps1 -Godot 'C:\Godot\Godot_v4.5.1-stable_win64_console.exe' -Matrix -Export
 # 单跑完整冒险或图形回放
+godot --path game --fixed-fps 60 --script res://tests/lastlight.gd -- --capture
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
 godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-M10 试玩包以短局复玩为目标，包含两篇冒险和两位双阶段首领。M11 规划的剧情关卡、魔王终章和三种结局尚未实装。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M12 试玩包包含故事序章、两篇独立短局和演武场。故事第一章至魔王城和三个结局尚未实装。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

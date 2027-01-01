@@ -118,7 +118,10 @@ func _run() -> void:
 		title.persist = false
 		root.add_child(title)
 		await _tick(9)
-		_check(title.ITEMS[title.selected] == "TIDE","title defaults to tide")
+		_check(title.ITEMS[title.selected] == "STORY","title defaults to prologue")
+		for step in title.ITEMS.find("TIDE"):
+			_tap(KEY_DOWN)
+		_check(title.ITEMS[title.selected] == "TIDE","tide still on title")
 		await _snapshot("title")
 		title.queue_free()
 		await _tick(2)

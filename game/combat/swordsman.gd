@@ -305,8 +305,8 @@ func hit_box() -> Rect2:
 	return Rect2(body.position + Vector2(-2 if _facing > 0 else -reach, -height), Vector2(reach + 2, height))
 
 
-func take_hit(direction: int) -> void:
-	health = maxi(0, health - rules.foe_damage)
+func take_hit(direction: int, minimum_hp := 0) -> void:
+	health = maxi(minimum_hp, health - rules.foe_damage)
 	protection = rules.hurt_protection
 	mode = Mode.DOWN if health == 0 else Mode.HURT
 	braced = false

@@ -178,8 +178,8 @@ func reset_pose() -> void:
 	queue_redraw()
 
 
-func combat_pose(cut: int, frame: int, move: Resource, protection: int) -> void:
-	_combat = true
+func combat_pose(cut: int, frame: int, move: Resource, protection: int, armed := true) -> void:
+	_combat = armed
 	_cut = cut
 	_tick = frame
 	_move = move

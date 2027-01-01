@@ -40,6 +40,8 @@ func setup(parent: Node2D) -> void:
 		Bindings.install("user://bindings" if persist else "")
 	if parent.in_adventure():
 		rows = ADVENTURE
+		if parent.encounter.spec.get("lesson",false):
+			rows = ["RESUME","SHAKE","SOUND","ASSIST","LANG","DEBUG","HOME"]
 	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
 		var prefs := Words.preferences(_config)
@@ -491,7 +493,8 @@ func _draw() -> void:
 	draw_rect(Rect2(9, 27, w, 2), GOLD if f.cooldown else MINT)
 	draw_rect(Rect2(135, 7, 50, 18), INK)
 	if arena.in_adventure():
-		_center(tr("RUN_FOES") % (arena.encounter.spec.stage + 1), 160, 10, GOLD)
+		var title := tr("LL_GATE") if arena.encounter.spec.get("lesson",false) else tr("RUN_FOES") % (arena.encounter.spec.stage + 1)
+		_center(title, 160, 10, GOLD)
 		if not arena.paused:
 			heal_left = maxi(0,heal_left-1)
 	else:

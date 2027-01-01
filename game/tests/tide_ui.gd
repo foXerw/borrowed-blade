@@ -132,7 +132,7 @@ func _entry() -> void:
 		change_scene_to_file("res://levels/front.tscn")
 		await tick(7)
 		var title = current_scene
-		if index:
+		for step in title.ITEMS.find(["TIDE","EXPLORE"][index]):
 			tap(KEY_DOWN)
 		tap(KEY_ENTER)
 		await tick(8)

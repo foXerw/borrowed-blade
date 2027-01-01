@@ -5,7 +5,7 @@ const Navigation = preload("res://ui/navigation.gd")
 const Rune = preload("res://art/resonance.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const WOOD := "res://levels/cinderwood.tscn"
-const ITEMS := ["TIDE", "EXPLORE", "PRACTICE", "RECORDS", "CONTROLS", "EXIT"]
+const ITEMS := ["STORY", "TIDE", "EXPLORE", "PRACTICE", "RECORDS", "CONTROLS", "EXIT"]
 const Bindings = preload("res://run/bindings.gd")
 const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "RELAY", "STAGE", "BACK"]
 const NIGHT := Color("080d20ef")
@@ -26,7 +26,7 @@ var leaving := false
 
 func _ready() -> void:
 	Words.install()
-	$Court.set_tide_region(0)
+	$Court.set_theme_index(0)
 	if not Bindings.installed:
 		Bindings.install("user://bindings" if persist else "")
 	$Sound.volume = Words.preferences().sound
@@ -43,8 +43,6 @@ func _rows() -> Array:
 
 
 func _row_y(index: int) -> int:
-	if _rows().size() == 6:
-		return 61 + 16*index
 	return 60 + 14 * index
 
 
@@ -57,7 +55,7 @@ func _select(index: int) -> void:
 				$Court.set_tide_region(0)
 			else:
 				$Court.set_theme_index(index if index < 4 else 0)
-		elif index == 0:
+		elif ITEMS[index] == "TIDE":
 			$Court.set_tide_region(0)
 		else:
 			$Court.set_theme_index(0)
@@ -71,6 +69,9 @@ func _back() -> void:
 
 func _activate() -> void:
 	match _rows()[selected]:
+		"STORY":
+			leaving = true
+			get_tree().change_scene_to_file("res://levels/lastlight.tscn")
 		"TIDE", "EXPLORE", "RECORDS":
 			preload("res://run/expedition.gd").at_sea = _rows()[selected] == "TIDE"
 			preload("res://run/expedition.gd").records = _rows()[selected] == "RECORDS"
@@ -111,7 +112,7 @@ func _input(event: InputEvent) -> void:
 		if click and LANG_BUTTON.has_point(event.position):
 			Words.toggle_locale(persist)
 		for i in _rows().size():
-			if Rect2(CX-67, _row_y(i), 134, 14 if picking else 16).has_point(event.position):
+			if Rect2(CX-67, _row_y(i), 134, 14).has_point(event.position):
 				_select(i)
 				if click:
 					_activate()
@@ -166,17 +167,17 @@ func _draw() -> void:
 		var active := selected == i
 		var c := GOLD if active else Color("475876")
 		var back := Color("352134f5") if active else NIGHT
-		var height := 14 if picking else 16
+		var height := 14
 		draw_rect(Rect2(CX-64, y+1, 128, height),back)
 		for s in [-1,1]:
 			for j in int(height/2.0):
 				draw_rect(Rect2(CX+s*(64+j), y+1+j, 1, height-2*j),back)
 			draw_rect(Rect2(CX-64,y+1 if s == -1 else y+height,128,1),c.darkened(0.3))
-			if items[i] in ["TIDE","RELAY"]:
+			if items[i] in ["STORY","RELAY"]:
 				draw_rect(Rect2(CX+s*62-1,y+3,2,height-4),ICE)
 			if active:
 				Rune.star(self,Vector2(CX+s*(56+roundi(2*sin(5*elapsed))),y+9),3,GOLD)
-		_center(tr("CHIME_LOG" if items[i] == "RECORDS" else items[i]),CX,y+(2 if picking else 3),GOLD if active else IVORY)
+		_center(tr("CHIME_LOG" if items[i] == "RECORDS" else items[i]),CX,y+2,GOLD if active else IVORY)
 	draw_rect(Rect2(145,160,170,17), NIGHT)
 	_center(tr("PAD_ACCEPT" if pad else "KB_ACCEPT") + "  " + tr("CONFIRM"), 190, 163, IVORY)
 	_center(tr("PAD_LANG" if pad else "KB_LANG") + " " + tr("LANG"), 288, 163, ICE)

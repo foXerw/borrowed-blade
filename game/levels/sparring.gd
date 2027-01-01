@@ -453,7 +453,8 @@ func _resolve() -> void:
 	if foe.technique.radial() or foe.technique.pillar() or foe.technique.crash():
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
-	fighter.take_hit(knockback)
+	var lesson: bool = encounter != null and encounter.spec.get("lesson",false)
+	fighter.take_hit(knockback, 1 if lesson and injuries < 2 else 0)
 	injuries += 1
 	if in_adventure() and not fighter.health:
 		settled.emit(false)
