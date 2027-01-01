@@ -4,6 +4,14 @@
 
 ![潮港双敌接力，锚獒跃起，潮鸦候场](docs/media/m10-relay.png)
 
+## M11 故事设计 · 天亮就还
+
+村口的钟只掉了一次，师父却把阿栗推开了十七次。阿栗带着一柄没刃的剑去找大魔王，要替她讨回一个动作。
+
+[世界与人物](docs/01_story/world.md) · [主线分场稿（含结局）](docs/01_story/main-story.md) · [逐关设计](docs/02_levels/campaign.md) · [敌人与首领](docs/02_levels/encounters.md) · [制作计划与验收](docs/06_qa/m11.md)
+
+故事模式已完成设计，可玩版本仍为 M10。用 PowerShell 7 运行 `pwsh -NoProfile -File ./tools/storybook.ps1` 即可生成离线手册 `build/BorrowedBlade-M11.html`，在路线预览中调整三岸顺序、选择支线并查看结局条件。
+
 ## 开始游戏
 
 拿到 Windows 试玩包后，解压运行 `M10-Win64/BorrowedBlade-M10.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
@@ -104,4 +112,4 @@ godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-本版以短局复玩为目标，包含两篇冒险和两位双阶段首领，尚未制作大魔王终章。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M10 试玩包以短局复玩为目标，包含两篇冒险和两位双阶段首领。M11 规划的剧情关卡、魔王终章和三种结局尚未实装。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
