@@ -23,6 +23,7 @@ var _message: String
 var _flash := [0, 0, 0]
 var _target := 0
 var _gift := 0
+var story_reward := ""
 var _show_targets := false
 
 
@@ -123,6 +124,7 @@ func _targets() -> void:
 func _reward() -> void:
 	draw_rect(Rect2(255, 4, 60, 19), PANEL)
 	var label := tr("PATH_SCORE" if _gift < 0 else "RUSH" if _gift == 0 else "QUAKE")
+	if story_reward: label=tr(story_reward)
 	var x := 260
 	# Parcel with a cross-shaped ribbon and two loops.
 	draw_rect(Rect2(x + 1, 11, 9, 7), GOLD)

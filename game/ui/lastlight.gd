@@ -96,11 +96,17 @@ func _panel() -> void:
 	var panel: String = game.panel
 	var title := {"load":"LL_TITLE","reset":"LL_RESET","pause":"MENU","retry":"LOSE",
 		"style":"OATH","end":"LL_END","broken":"BAD_SAVE","unreadable":"LL_READ"}
+	if panel=="end" and not game.journal.chapter.state.is_empty():
+		title.end="BT_LOAD"
 	_center(tr(title[panel]),160,28,GOLD)
 	var n: int = game.scene_step
 	var info := "P0%d   "%game.journal.segment()+tr("LL_"+game.GOALS[n])
 	if panel=="end":
-		info = tr("LL_FULL")+"   /   "+tr("O"+str(game.journal.style))
+		var tower = game.journal.chapter
+		if tower.state.is_empty():
+			info = tr("LL_NEXT")
+		else:
+			info = tr("BT_BELL" if tower.state.well else "BT_GOAL"+str(tower.state.mark))
 	elif panel=="style": info = tr("LL_GO")
 	elif panel in ["broken","unreadable","reset"]: info = tr("LL_VILLAGE")
 	_center(info,160,44,TEAL)
@@ -116,8 +122,11 @@ func _panel() -> void:
 		_center(tr("OD"+str(game.selection)),160,124,TEAL)
 		_center(tr("OH"+str(game.selection)),160,141)
 	elif panel=="end":
-		_center(tr("LL_NEXT"),160,109,GOLD)
-		_inventory(126)
+		var progress: Dictionary = game.journal.chapter.state
+		if progress.is_empty():
+			_center(tr("LL_FULL")+"   /   "+tr("O"+str(game.journal.style)),160,124,GOLD)
+		else:
+			_center(tr("RUN_HP")%progress.hp+"   /   "+tr("O"+str(progress.style)),160,124,TEAL)
 	elif panel in ["load","pause"]:
 		_inventory(124)
 	elif panel=="retry": _center(tr("LL_FREE"),160,125)

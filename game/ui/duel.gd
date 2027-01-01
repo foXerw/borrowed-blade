@@ -339,6 +339,8 @@ func _panel() -> void:
 			_label(tr("D" + suffix),83,39+i*17,IVORY)
 		if arena.field:
 			_center(tr("PAD_ACCEPT" if pad else "KB_ACCEPT")+"  "+tr("TO_SETS"),160,147,MINT)
+		elif spec.get("story",false):
+			_center(tr("O"+str(spec.oath)),160,147,MINT)
 		else:
 			_center(tr(["PULSE","HUNGER","STORM","SILENCE"][spec.sigil]),160,147,MINT)
 		return

@@ -2,6 +2,8 @@ extends RefCounted
 ## A checkpoint is the next unfulfilled action. Possessions are derived from
 ## that single cursor, so a reload cannot award the sword or tag a second time.
 const Store = preload("res://run/save_store.gd")
+const Tower = preload("res://run/belltower.gd")
+var chapter := Tower.new()
 enum Step { HOME, LAMP, STREET, BRIDGE, TABLE, HAND, TRACE, SLIP, SWORD,
 	ARMED, BATTLE, TAG, LATCH, LETTER, LEAVE, DONE }
 const PREFIX := "user://story"
@@ -26,10 +28,13 @@ func _init(prefix := PREFIX) -> void:
 		style = data.style
 		slot = data.slot
 		method = data.method
+		if data.version==2: chapter=Tower.new(data.tower)
 
 
 static func _valid(data: Dictionary) -> bool:
-	if data.get("version") != 1 or data.size() != 5:
+	if not data.get("version") is int or data.version not in [1,2] or data.size()!=4+data.version:
+		return false
+	if data.version==2 and (data.get("step")!=Step.DONE or not data.get("tower") is Dictionary or not Tower.valid(data.tower)):
 		return false
 	for key in ["step","style","slot","method"]:
 		if not data.get(key) is int:
@@ -42,6 +47,9 @@ static func _valid(data: Dictionary) -> bool:
 
 func _save() -> void:
 	var data := {"version":1, "step":step, "style":style, "slot":slot, "method":method}
+	if not chapter.state.is_empty():
+		data.version=2
+		data.tower=chapter.state
 	problem = store.write(data,generation)
 	if problem == OK:
 		generation = store.generation
@@ -49,11 +57,22 @@ func _save() -> void:
 
 
 func begin() -> void:
+	chapter=Tower.new()
 	step = Step.HOME
 	style = 0
 	slot = -1
 	method = 0
 	_save()
+
+
+func start_tower(technique: int, tier: int) -> void:
+	if step!=Step.DONE or not chapter.state.is_empty(): return
+	chapter.start(technique,slot,tier,randi_range(0,999999))
+	_save()
+
+
+func checkpoint() -> void:
+	if step==Step.DONE and not chapter.state.is_empty(): _save()
 
 
 func advance() -> void:

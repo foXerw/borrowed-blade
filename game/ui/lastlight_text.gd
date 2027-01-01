@@ -11,7 +11,7 @@ const LINES := {
 	"LL_START":["点灯","LIGHT THE LAMP"],
 	"LL_RESET":["重开会替换故事进度","REPLACE STORY PROGRESS"],
 	"LL_END":["序章已完成","PROLOGUE COMPLETE"],
-	"LL_NEXT":["下一章  晨钟  待续","NEXT   THE MORNING BELL"],
+	"LL_NEXT":["第一章  没人下班的钟楼","NEXT   THE BELL TOWER"],
 	"LL_CHECK":["已存档","SAVED"],
 	"LL_SAVED":["已恢复旧档","BACKUP RESTORED"],
 	"LL_ERROR":["存档失败  本次进度未保存","SAVE FAILED   PROGRESS NOT SAVED"],

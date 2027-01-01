@@ -1,7 +1,7 @@
 extends RefCounted
 ## Text keys shared by HUD, controls and the debug overlay.
 const STRINGS := {
-	"STORY":["故事  末灯村","STORY  LASTLIGHT"],
+	"STORY":["故事  天亮就还","STORY  BACK BY DAWN"],
 	"TIDE":["烬潮远征","CINDERTIDE"], "TIDE_BELLS":["十二潮令","TIDE ORDERS"],
 	"TIDE_TITLE":["挑战焚帆王","CINDERTIDE   THE ADMIRAL"],
 	"TIDE_WON":["焚帆王已败","ADMIRAL DEFEATED"], "TIDE_STAMP":["潮令达成  获得印记","ORDER COMPLETE   SEAL EARNED"],
@@ -267,6 +267,9 @@ static func install(persist := true) -> void:
 		var story := preload("res://ui/lastlight_text.gd").LINES
 		for key in story:
 			locale.add_message(key, story[key][i])
+		var chapter := preload("res://ui/belltower_text.gd").LINES
+		for key in chapter:
+			locale.add_message(key, chapter[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 

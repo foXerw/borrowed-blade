@@ -16,7 +16,7 @@ const SPAWN := [131,184,30,369,685,703,699,859,1008,1073,1158,1175,1210,1290,137
 const PANELS := {
 	"load":["RESUME","LL_NEW","HOME"], "reset":["BACK","CONFIRM"],
 	"pause":["RESUME","LL_NEW","HOME"], "retry":["LL_RETRY","HOME"],
-	"style":["O0","O1","O2"], "end":["HOME","LL_NEW"],
+	"style":["O0","O1","O2"], "end":["BT_KEEP","LL_NEW","HOME"],
 	"broken":["HOME","LL_REPAIR"], "unreadable":["HOME"]
 }
 var journal: Journal
@@ -46,6 +46,7 @@ var mouse_x := 0.0
 var locked := false
 var shake := 1
 var arena
+var tower
 var scene_step: int:
 	get: return journal.step
 @onready var world := $World
@@ -163,6 +164,19 @@ func _menu(name_: String) -> void:
 func _choose() -> void:
 	var item: String = PANELS[panel][selection]
 	match item:
+		"BT_KEEP":
+			locked = true
+			world.hide()
+			hud.hide()
+			lens.enabled = false
+			sound.stop()
+			set_process_input(false)
+			set_physics_process(false)
+			tower = load("res://levels/belltower.tscn").instantiate()
+			tower.journal = journal
+			tower.persist = persist
+			tower.pad = pad
+			add_child.call_deferred(tower)
 		"RESUME":
 			if panel == "load": _continue()
 			else: _menu("")

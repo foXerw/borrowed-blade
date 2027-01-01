@@ -1,12 +1,14 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M12 试玩版 · 末灯村**　村口的钟只掉了一次，师父却把阿栗推开了十七次。第十八次，试着接住她的手。
+**M13 试玩版 · 没人下班的钟楼**　山路边有十二只饭盒。送上去的时候是满的，放下来时，还是满的。
 
-![黄昏的末灯村，孩子们等着看阿栗拿木剑试草靶](docs/media/m12-street.png)
+![月林钟庭的换班棚和十二只饭盒](docs/media/m13-grove.png)
 
-标题第一项 **故事  末灯村** 可游玩整个序章。提灯、试桥、寻找借据、接过空铭，再到封桥岗挑战铜守卫。出村时可以预览并选定下一章的战技。故事第一章待续，晨钟和烬潮仍能从标题独立游玩。
+从标题第一项 **故事  天亮就还** 开始，在末灯村拿到空铭，带着雀子的借据上山。已打通 M12 的玩家可选 **继续故事**，保留离村时的战技和持招。晨钟和烬潮仍可从标题独立游玩。
 
-[序章实机与验收](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m12.txt)
+第一章有五段主线、七场战斗、三段林道和一口可回访的回铃井。跳上树冠迎战霜卫，在倒悬圣堂引开紫光，过廊桥时回头看一眼。打败赫铎后，亲手拉响晨钟，取海图登船。
+
+[第一章实机与验收](docs/06_qa/m13.md) · [序章实机与验收](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m13.txt)
 
 ## M11 故事设计 · 天亮就还
 
@@ -16,7 +18,7 @@
 
 ## 开始游戏
 
-拿到 Windows 试玩包后，解压运行 `M12-Win64/BorrowedBlade-M12.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M13-Win64/BorrowedBlade-M13.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -97,7 +99,7 @@ godot --path game
 
 ```text
 game/
-├── levels/           标题、末灯村、冒险、林道、演武场、设置
+├── levels/           标题、末灯村、钟楼、冒险、林道、演武场、设置
 ├── actors/           勇者与守卫状态机、像素动画和首领
 ├── combat/           帧数据、三段连斩、闪避、招式和音效
 ├── run/              房间状态、护符、晨钟、存档和键位
@@ -113,10 +115,11 @@ game/
 .\tools\playtest.ps1 -Godot 'C:\Godot\Godot_v4.5.1-stable_win64_console.exe' -Matrix -Export
 # 单跑完整冒险或图形回放
 godot --path game --fixed-fps 60 --script res://tests/lastlight.gd -- --capture
+godot --path game --fixed-fps 60 --script res://tests/belltower.gd -- --capture
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
 godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-M12 试玩包包含故事序章、两篇独立短局和演武场。故事第一章至魔王城和三个结局尚未实装。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M13 试玩包包含故事序章和第一章、两篇独立短局和演武场。故事第二章至魔王城和三个结局尚未开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

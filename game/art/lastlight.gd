@@ -53,6 +53,10 @@ func _ready() -> void:
 	shop = Bake.new(320,180,96).inside()
 	street = Bake.new(1520,180,3).village()
 	horizon = Bake.new(640,180,71).sunset()
+	_make_people()
+
+
+func _make_people() -> void:
 	for coat in [["g","t","a"],["r","o","y"],["v","c","l"],["b","l","y"]]:
 		var pic := Image.create(15,25,false,Image.FORMAT_RGBA8)
 		for y in FACE.size():
