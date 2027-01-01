@@ -273,6 +273,9 @@ static func install(persist := true) -> void:
 		var coast := preload("res://ui/cindertide_text.gd").LINES
 		for key in coast:
 			locale.add_message(key,coast[key][i])
+		var river := preload("res://ui/river_text.gd").LINES
+		for key in river:
+			locale.add_message(key,river[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 

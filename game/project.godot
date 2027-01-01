@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Borrowed Blade"
-config/version="0.14.0-playtest"
+config/version="0.15.0-playtest"
 run/max_fps=60
 run/main_scene="res://levels/front.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")

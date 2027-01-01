@@ -496,6 +496,8 @@ func _draw() -> void:
 	draw_rect(Rect2(135, 7, 50, 18), INK)
 	if arena.in_adventure():
 		var title := tr("LL_GATE") if arena.encounter.spec.get("lesson",false) else tr("RUN_FOES") % (arena.encounter.spec.stage + 1)
+		if arena.encounter.spec.has("count"):
+			title = "%d / %d" % [arena.encounter.spec.stage + 1,arena.encounter.spec.count]
 		_center(title, 160, 10, GOLD)
 		if not arena.paused:
 			heal_left = maxi(0,heal_left-1)

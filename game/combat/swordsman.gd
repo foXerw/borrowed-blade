@@ -171,11 +171,11 @@ func _cast(foe_x: float) -> void:
 	braced = false
 	gale_cut = false
 	casting = stored
-	if casting.pillar() or casting.skim() or casting.crash():
+	if casting.pillar() or casting.skim() or casting.crash() or casting.kind == EchoMove.Kind.SNIP:
 		# Lock the return stroke here, before startup. A moving enemy can leave it.
 		casting = stored.duplicate() as EchoMove
 		casting.flight = _facing
-		var origin := body.position.x if casting.skim() else foe_x
+		var origin := body.position.x if casting.skim() or casting.kind == EchoMove.Kind.SNIP else foe_x
 		casting.target = Vector2(roundf(origin), stored.target.y)
 	stored = null
 	move = casting
@@ -294,7 +294,9 @@ func hit_box() -> Rect2:
 	if mode not in [Mode.CUT, Mode.CAST] or frame < move.windup or frame >= move.windup + move.active:
 		return Rect2()
 	var reach := move.reach
-	if mode == Mode.CAST and (casting.skim() or casting.crash()):
+	if mode == Mode.CAST and casting.kind == EchoMove.Kind.LIFT:
+		return Rect2(body.position + Vector2(0 if _facing>0 else -reach,-42),Vector2(reach,42))
+	if mode == Mode.CAST and (casting.skim() or casting.crash() or casting.kind == EchoMove.Kind.SNIP):
 		return casting.return_box(frame)
 	if mode == Mode.CAST and casting.pillar():
 		return EchoMove.column(casting.target, reach)

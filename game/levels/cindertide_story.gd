@@ -164,7 +164,8 @@ func _resume() -> void:
 		C.HOLD:
 			if not s.briefed: _say("adrift")
 		C.STAIRS:
-			if s.briefed: _menu("end")
+			if not journal.river.state.is_empty(): _river()
+			elif s.briefed: _menu("end")
 			else: _say("safe")
 
 
@@ -394,6 +395,7 @@ func rows() -> Array:
 			if not sea.winch(): options.append("CT_SIDE")
 			options.append("BACK")
 		"end":
+			options.append("RV_GO")
 			options.append("CT_LOG")
 			if not sea.winch(): options.append("CT_SIDE")
 			options.append("HOME")
@@ -413,6 +415,7 @@ func _choose() -> void:
 	match action:
 		"RESUME","BACK": _cancel()
 		"HOME": _home()
+		"RV_GO": _river()
 		"CT_LOG","BUILD":
 			prev=panel
 			_menu("log" if action=="CT_LOG" else "items")
@@ -463,6 +466,34 @@ func _choose() -> void:
 				_save()
 				_menu("")
 				_place(true)
+
+
+func _river() -> void:
+	if journal.river.start(s): _save()
+	if journal.river.state.is_empty(): return
+	_menu("")
+	lens.enabled=false
+	world.hide()
+	hud.hide()
+	activity=preload("res://levels/river.tscn").instantiate()
+	activity.journal=journal
+	activity.pad=pad
+	activity.persist=persist
+	activity.revisit.connect(_return_to_pier,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+	add_child(activity)
+	activity.set_process_input(false)
+	activity.call_deferred("set_process_input",true)
+
+
+func _return_to_pier() -> void:
+	pad=activity.pad
+	activity.queue_free()
+	activity=null
+	lens.enabled=true
+	lens.make_current()
+	world.show()
+	hud.show()
+	_menu("end")
 
 
 func _leave_slip() -> void:
