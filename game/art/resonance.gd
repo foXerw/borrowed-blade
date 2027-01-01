@@ -45,6 +45,7 @@ static func star(c: CanvasItem, at: Vector2, size: int, ink: Color) -> void:
 
 
 static func color_for(what: EchoMove) -> Color:
+	if what.kind == EchoMove.Kind.HAMMER: return Color("ff994d")
 	if what.kind == EchoMove.Kind.LIFT: return Color("7eedff")
 	if what.kind == EchoMove.Kind.SNIP: return Color("ffb7d3")
 	if what.skim():
@@ -63,6 +64,9 @@ static func seal(c: CanvasItem, p: Vector2, what: EchoMove, ink: Color) -> void:
 		c.draw_rect(Rect2(p.x + r, p.y + i, 1, 1), ink)
 	if what == null:
 		star(c, p, 2, ink)
+	elif what.kind == EchoMove.Kind.HAMMER:
+		c.draw_rect(Rect2(p+Vector2(-3,-4),Vector2(7,4)),ink)
+		c.draw_rect(Rect2(p+Vector2(-1,0),Vector2(2,5)),ink)
 	elif what.kind == EchoMove.Kind.LIFT:
 		c.draw_line(p+Vector2(-3,3),p+Vector2(2,-4),ink,2)
 		c.draw_line(p+Vector2(2,-4),p+Vector2(3,0),ink)

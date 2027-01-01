@@ -34,7 +34,7 @@ func _panel() -> void:
 			hint=tr("RV_DRYKEY" if s.knots==T.DONE else "RV_MISSING")
 	_center(info,160,33,TEAL)
 	_buttons()
-	_center(hint,160,127,TEAL)
+	_center(hint,160,135 if game.rows().size()>4 else 127,TEAL)
 	_center(_key("accept")+" "+tr("CONFIRM")+"    "+_key("back")+" "+tr("BACK"),160,148)
 	_back()
 

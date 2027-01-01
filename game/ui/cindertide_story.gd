@@ -43,6 +43,8 @@ func _buttons() -> void:
 		var selected: bool=i==game.selection
 		var key: String=options[i]
 		var caption:=tr(key)
+		if key=="LEVEL": caption=caption%game.s.tier
+		if game.panel=="setup" and i in [1,2]: caption="<   "+caption+"   >"
 		if key=="DOCK_MOVE": caption=caption%tr(MOVES[game.sea.Voyage.PAIRS[game.zone][0]])
 		draw_rect(r,Color("6d3541") if selected else Color("1a2943"))
 		if selected:

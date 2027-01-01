@@ -100,6 +100,7 @@ func _panel() -> void:
 		title.end="BT_LOAD"
 		if not game.journal.sea.state.is_empty(): title.end="CT_LOAD"
 		if _at_river(): title.end="RV_LOAD"
+		if _at_foundry(): title.end="FD_LOAD"
 	_center(tr(title[panel]),160,28,GOLD)
 	var n: int = game.scene_step
 	var info := "P0%d   "%game.journal.segment()+tr("LL_"+game.GOALS[n])
@@ -112,6 +113,7 @@ func _panel() -> void:
 			if not tower.state.well and not game.journal.sea.state.is_empty():
 				info = tr("CT_TITLE")+"   "+str(game.journal.sea.evidence().size())+" / 3"
 				if _at_river(): info=tr("RV_TITLE")+"   "+str(game.journal.river.state.homes)+" / 3"
+				if _at_foundry(): info=tr("FD_TITLE")
 	elif panel=="style": info = tr("LL_GO")
 	elif panel in ["broken","unreadable","reset"]: info = tr("LL_VILLAGE")
 	_center(info,160,44,TEAL)
@@ -130,6 +132,7 @@ func _panel() -> void:
 		var progress: Dictionary = game.journal.chapter.state
 		if not game.journal.sea.state.is_empty() and not progress.well: progress=game.journal.sea.state
 		if _at_river(): progress=game.journal.river.state
+		if _at_foundry(): progress=game.journal.foundry.state
 		if progress.is_empty():
 			_center(tr("LL_FULL")+"   /   "+tr("O"+str(game.journal.style)),160,124,GOLD)
 		else:
@@ -142,6 +145,10 @@ func _panel() -> void:
 		if game.journal.recovered: note = tr("LL_SAVED")
 		if game.journal.problem!=OK: note = tr("LL_ERROR")
 		_center(note,160,145,IVORY if game.journal.problem==OK else GOLD)
+
+
+func _at_foundry() -> bool:
+	return _at_river() and not game.journal.river.state.side and not game.journal.foundry.state.is_empty()
 
 
 func _at_river() -> bool:

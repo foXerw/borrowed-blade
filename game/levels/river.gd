@@ -1,18 +1,13 @@
-extends Node2D
+extends "res://levels/chapter_walk.gd"
 ## A shared camp between three out-and-back lanes. Only story checkpoints
 ## cross scenes. Feet, the wheel and moving props are reconstructed locally.
-signal revisit
 const River=preload("res://run/river.gd")
 const R=River.Step
 const Cart=River.Cart
 const Stop=Cart.Stop
 const T=River.Test
-const Journal=preload("res://run/story.gd")
 const Text=preload("res://ui/river_text.gd")
-const Words=preload("res://ui/words.gd")
 const Duel=preload("res://levels/river_duel.tscn")
-const Room=preload("res://run/encounter.gd")
-const CUTS=preload("res://combat/sparring.tres")
 const WIDTH:=[860,992,464,704,554,488,606]
 const CODES:=["R01","R02","S03","R03","R04","R04","R05"]
 const CHANNELS:=[720,611,503]
@@ -22,59 +17,12 @@ const TRIALS:=[360,261,167,88,345,393]
 const DOORS:=[63,119,185]
 const DURATION:={"hatch":92,"raft":93,"pass":54,"snag":51,"print":145,"light":68,"bowl":46,"part":142}
 var cart:=Cart.new()
-var journal: Journal
 var river: River
-var s: Dictionary
-var step: int:
-	get: return s.step
-var zone:=-1
-var scroll:=0
-var persist:=true
-var pad:=false
-var nav:=preload("res://ui/navigation.gd").new()
-var ground: StaticBody2D
-var clock:=0
-var tick:=0
-var save_flash:=0
-var tip:=""
-var tip_ticks:=0
-var talk:=""
-var page:=0
-var movie:=""
-var panel:=""
-var selection:=0
-var jump:=false
-var mouse_go:=false
-var mouse_jump:=false
-var mouse_x:=0.0
-var activity
-@onready var world:=$World
-@onready var back:=$World/Backdrop
-@onready var hero:=$World/Player
-@onready var guard:=$World/Guard
-@onready var lens:=$World/Lens
-@onready var sound:=$Sound
-@onready var hud:=$Interface/HUD
 
 
 func _ready() -> void:
-	Words.install(persist)
 	river=journal.river
-	s=river.state
-	hero.floor_snap_length=5.0
-	back.hide()
-	sound.volume=Words.preferences().sound if persist else 0
-	hero.set_physics_process(false)
-	hero.set_process_unhandled_input(false)
-	hero.jumped.connect(sound.play.bind("dash",1.25))
-	guard.reset(CUTS,Vector2.ZERO,true)
-	Input.joy_connection_changed.connect(_connection)
-	_resume()
-
-
-func _save() -> void:
-	journal.checkpoint()
-	save_flash=68
+	_enter_chapter(river.state)
 
 
 func _zone() -> int:
@@ -101,15 +49,6 @@ func _spawn() -> int:
 		R.RETURN: return DOORS[s.homes]
 		R.OPEN,R.END: return 365
 	return WIDTH[zone]-40
-
-
-func _floor(r: Rect2i,passable: bool) -> void:
-	var shape:=CollisionShape2D.new()
-	shape.shape=RectangleShape2D.new()
-	shape.shape.size=r.size
-	shape.position=Vector2(r.position)+Vector2(r.size)*0.5
-	shape.one_way_collision=passable
-	ground.add_child(shape)
 
 
 func _terrain() -> void:
@@ -176,33 +115,9 @@ func _resume() -> void:
 	elif step==R.CART and s.stop==0: _say("cart")
 	elif step==R.TENT and s.homes==0: _say("promise")
 	elif step==R.OPEN: _movie("part")
-	elif step==R.END: _menu("end")
-
-
-func _stop() -> void:
-	mouse_go=false
-	mouse_jump=false
-	jump=false
-	hero.velocity=Vector2.ZERO
-	hero.buffered=0
-	hero.get_node("Hero").pose("IDLE",hero.facing,0,0)
-
-
-func _tip(key: String) -> void:
-	tip=key
-	tip_ticks=100
-
-
-func _menu(which: String) -> void:
-	panel=which
-	selection=0
-	_stop()
-
-
-func _say(key: String) -> void:
-	talk=key
-	page=0
-	_stop()
+	elif step==R.END:
+		if journal.foundry.state.is_empty(): _menu("end")
+		else: _foundry()
 
 
 func _next(skip: bool) -> void:
@@ -387,7 +302,8 @@ func rows() -> Array:
 				T.PASS: options=["RV_DROP","RV_SWAP"]
 			options.append_array(["RV_LEAVE","BACK"])
 		"fork","gate","end":
-			if panel!="end": options.append("RV_SHIP" if panel=="fork" else "RV_DUEL")
+			if panel=="end": options.append("FD_GO")
+			else: options.append("RV_SHIP" if panel=="fork" else "RV_DUEL")
 			if s.knots!=T.DONE: options.append("RV_SIDE")
 			if panel=="end": options.append_array(["RV_PIER","RV_LOG","HOME"])
 			else: options.append("BACK")
@@ -420,6 +336,7 @@ func _choose() -> void:
 			revisit.emit()
 		"RV_SIDE": _side(true)
 		"RV_LEAVE": _side(false)
+		"FD_GO": _foundry()
 		"RV_SHIP": _checkpoint(R.HULL)
 		"RV_DUEL": _say("challenge")
 		"CT_BATTLE": _engage()
@@ -445,27 +362,36 @@ func _engage() -> void:
 	_battle()
 
 
-func _home() -> void:
-	set_process_input(false)
-	get_tree().change_scene_to_file("res://levels/front.tscn")
-
-
-func _battle() -> void:
+func _foundry() -> void:
+	if journal.foundry.start(s): _save()
+	if journal.foundry.state.is_empty(): return
 	_menu("")
 	lens.enabled=false
 	world.hide()
 	hud.hide()
-	var arena=Duel.instantiate()
-	activity=arena
-	arena.encounter=Room.new(river.encounter(journal.sea.state.items))
-	arena.get_node("Interface/HUD").persist=persist
-	arena.settled.connect(_settled,CONNECT_ONE_SHOT)
-	arena.finished.connect(_finished,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
-	add_child(arena)
-	arena.set_process_input(false)
-	arena.call_deferred("set_process_input",true)
-	arena.hud.pad=pad
-	if not persist: arena.sound.volume=0
+	activity=preload("res://levels/foundry.tscn").instantiate()
+	activity.journal=journal
+	activity.pad=pad
+	activity.persist=persist
+	activity.revisit.connect(_from_lift,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+	add_child(activity)
+	activity.set_process_input(false)
+	activity.call_deferred("set_process_input",true)
+
+
+func _from_lift() -> void:
+	pad=activity.pad
+	activity.queue_free()
+	activity=null
+	lens.enabled=true
+	lens.make_current()
+	world.show()
+	hud.show()
+	_menu("end")
+
+
+func _battle() -> void:
+	_start_duel(Duel,river.encounter(journal.sea.state.items))
 
 
 func _settled(won: bool) -> void:
@@ -476,16 +402,7 @@ func _settled(won: bool) -> void:
 
 
 func _finished() -> void:
-	pad=activity.hud.pad
-	sound.volume=activity.sound.volume
-	var old=activity
-	activity=null
-	remove_child(old)
-	old.queue_free()
-	lens.enabled=true
-	lens.make_current()
-	world.show()
-	hud.show()
+	_restore_world()
 	_place(true)
 	if step in River.FIGHTS: _menu("retry")
 	elif step==R.OPEN: _movie("part")
@@ -551,76 +468,3 @@ func _physics_process(dt: float) -> void:
 				_tip("RV_SHALLOW")
 				sound.play("tide")
 	_follow()
-
-
-func _pause() -> void:
-	if activity or panel: return
-	_menu("pause")
-	sound.stop()
-
-
-func _notification(what: int) -> void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready(): _pause()
-
-
-func _connection(_device: int,connected: bool) -> void:
-	if not connected and Input.get_connected_joypads().is_empty():
-		pad=false
-		_pause()
-
-
-func _input(event: InputEvent) -> void:
-	if activity: return
-	if event is InputEventMouseMotion:
-		mouse_x=event.position.x
-		if panel and event.relative.length_squared()>0:
-			var i: int=hud.pick(event.position)
-			if i>=0:
-				selection=i
-				pad=false
-		return
-	var click: bool=event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT
-	if event is InputEventMouseButton and not event.pressed:
-		if click: mouse_go=false
-		else: mouse_jump=false
-		return
-	if event.is_echo() or not nav.accepts(event): return
-	pad=event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if event.is_action_pressed("language"):
-		Words.toggle_locale(persist)
-		return
-	var accept:=event.is_action_pressed("ui_accept")
-	var cancel:=event.is_action_pressed("ui_cancel") or event.is_action_pressed("options")
-	if panel:
-		if click:
-			var row: int=hud.pick(event.position)
-			if row>=0:
-				selection=row
-				_choose()
-			elif hud.MENU.has_point(event.position): _cancel()
-		elif accept: _choose()
-		elif cancel: _cancel()
-		elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-			var down:=event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right")
-			selection=posmod(selection+(1 if down else -1),rows().size())
-			sound.play("cue")
-		return
-	if (click and hud.MENU.has_point(event.position)) or (pad and event.is_action_pressed("options")):
-		_pause()
-		return
-	if talk:
-		if click or accept or cancel: _next(cancel or (click and event.position.x>232 and event.position.y>=155))
-		return
-	if cancel:
-		_pause()
-		return
-	if movie: return
-	if click:
-		mouse_x=event.position.x
-		if near() and (event.position.y>=155 or absf(mouse_x+scroll-hero.position.x)<46): _interact()
-		else: mouse_go=true
-	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		jump=true
-		mouse_jump=true
-	elif accept and near(): _interact()
-	elif event.is_action_pressed("jump"): jump=true

@@ -1,6 +1,6 @@
 extends "res://combat/strike.gd"
 ## Shared identity for a tell, a stored imprint and its player-owned counter.
-enum Kind { RUSH, QUAKE, PILLAR, SKIM, CRASH, LIFT, SNIP }
+enum Kind { RUSH, QUAKE, PILLAR, SKIM, CRASH, LIFT, SNIP, HAMMER }
 const COLUMN_HEIGHT := 78
 @export var kind: Kind
 @export var tell_ticks := 33
@@ -12,6 +12,7 @@ var flight := 1
 
 
 func label() -> StringName:
+	if kind == Kind.HAMMER: return &"FD_HAMMER"
 	if kind == Kind.LIFT: return &"RV_LIFT"
 	if kind == Kind.SNIP: return &"RV_SNIP"
 	if skim():
@@ -42,6 +43,8 @@ func crash() -> bool:
 ## World-space return footprint, clamped for startup and recovery illustrations.
 func return_box(tick: int) -> Rect2:
 	var age := clampi(tick - windup, 0, active - 1)
+	if kind == Kind.HAMMER:
+		return Rect2(target.x - reach,target.y-42,reach*2,42)
 	if kind == Kind.SNIP:
 		var d := 9 * (age+1) if age<8 else 72 - (age-7)*11
 		return Rect2(target.x + flight*d - 7,target.y-28,14,28)

@@ -288,6 +288,10 @@ func _hold_tick() -> bool:
 	return false
 
 
+func _aim_x() -> float:
+	return foe.position.x
+
+
 func _physics_process(dt: float) -> void:
 	hud.queue_redraw()
 	if paused:
@@ -305,7 +309,7 @@ func _physics_process(dt: float) -> void:
 	if in_adventure() and foe.state == Warden.Mode.DEAD:
 		# Keep the secured imprint untouched throughout the victory animation.
 		fighter.clear_inputs()
-	fighter.step(dt, axis, Input.is_action_pressed(&"jump"), foe.position.x)
+	fighter.step(dt, axis, Input.is_action_pressed(&"jump"), _aim_x())
 	if fighter.mode == Fighter.Mode.DOWN:
 		if fighter.frame >= 72 and in_adventure():
 			_complete()

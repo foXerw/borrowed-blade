@@ -296,7 +296,7 @@ func _init() -> void:
 			preload("res://ui/control_type.gd").PATHS,preload("res://ui/bell_type.gd").PATHS,
 			preload("res://ui/tide_type.gd").PATHS,preload("res://ui/story_type.gd").PATHS,
 			preload("res://ui/tower_type.gd").PATHS,preload("res://ui/shore_type.gd").PATHS,
-			preload("res://ui/river_type.gd").PATHS]:
+			preload("res://ui/river_type.gd").PATHS,preload("res://ui/foundry_type.gd").PATHS]:
 		for ch in paths:
 			glyphs[ch] = ImageTexture.create_from_image(Pen.stamp(paths[ch]))
 	for font in [LATIN, HAN]:

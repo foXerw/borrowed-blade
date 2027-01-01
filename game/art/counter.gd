@@ -41,7 +41,13 @@ static func cast(c: Node2D, what: EchoMove, tick: int) -> void:
 		Rune.star(c, end, 3 + int(5 * k), WHITE)
 		return
 	var fade := clampf(1.0 - float(age - what.active + 1) / 7.0, 0, 1)
-	if what.skim() or what.crash():
+	if what.kind in [EchoMove.Kind.LIFT,EchoMove.Kind.SNIP,EchoMove.Kind.HAMMER]:
+		# The arena draws the moving shuttle, wave and locked hammer in world
+		# space. The hand follows the move without a second rush-shaped trace.
+		var u := clampf(float(age+1)/what.active,0,1)
+		var angle := lerpf(0.45,-1.26,u) if what.kind==EchoMove.Kind.LIFT else lerpf(-1.25,0.5,u)
+		Blade.sword(c,pivot,angle,7+12*fade,hue,true)
+	elif what.skim() or what.crash():
 		_sea(c,what,tick,fade)
 		Blade.sword(c,pivot,0.44 - (1-fade),7+18*fade,hue,what.crash())
 	elif what.radial():

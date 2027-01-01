@@ -40,19 +40,7 @@ func is_boss() -> bool:
 
 func echo_for(kind: int) -> EchoMove:
 	if kind not in [EchoMove.Kind.LIFT,EchoMove.Kind.SNIP]: return super.echo_for(kind)
-	var skill:=rules.rush.duplicate() as EchoMove
-	var lift:=kind==EchoMove.Kind.LIFT
-	skill.kind=kind as EchoMove.Kind
-	skill.tell_ticks=36 if lift else 42
-	skill.threat_px=57 if lift else 94
-	skill.windup=5 if lift else 6
-	skill.active=7 if lift else 16
-	skill.duration=25 if lift else 34
-	skill.damage=34 if lift else 37
-	skill.reach=44 if lift else 72
-	skill.step_speed=0
-	skill.target.y=position.y
-	return skill
+	return preload("res://combat/story_moves.gd").make(kind,rules.rush,position.y)
 
 
 func _pending() -> EchoMove:
