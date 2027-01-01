@@ -65,6 +65,7 @@ func _panel() -> void:
 			if tag=="end":
 				info=tr("BT_NEXT")
 				note=tr("PATH_MATCH")+"  %d / 3      "%s.pacts+tr("T5")+" %d / 9"%s.stars
+				if sel==0 and game.journal.sea.state.is_empty(): hint=tr("CT_NEW")
 		"pause": hint=tr("LEVEL")%s.tier+"   /   "+tr(game.ZONES[game.zone])
 		"map":
 			_map()
@@ -82,6 +83,7 @@ func _panel() -> void:
 	for i in choices.size():
 		var y:=51+18*i
 		var caption:=tr(choices[i])
+		if choices[i]=="CT_GO" and not game.journal.sea.state.is_empty(): caption=tr("BT_KEEP")
 		if choices[i]=="LEVEL": caption=caption%game.tier
 		if tag=="start" and i in [1,2]: caption="<  "+caption+"  >"
 		draw_rect(Rect2(49,y,222,17),Color("66353c") if i==sel else Color("19233a"))

@@ -98,6 +98,7 @@ func _panel() -> void:
 		"style":"OATH","end":"LL_END","broken":"BAD_SAVE","unreadable":"LL_READ"}
 	if panel=="end" and not game.journal.chapter.state.is_empty():
 		title.end="BT_LOAD"
+		if not game.journal.sea.state.is_empty(): title.end="CT_LOAD"
 	_center(tr(title[panel]),160,28,GOLD)
 	var n: int = game.scene_step
 	var info := "P0%d   "%game.journal.segment()+tr("LL_"+game.GOALS[n])
@@ -107,6 +108,8 @@ func _panel() -> void:
 			info = tr("LL_NEXT")
 		else:
 			info = tr("BT_BELL" if tower.state.well else "BT_GOAL"+str(tower.state.mark))
+			if not tower.state.well and not game.journal.sea.state.is_empty():
+				info = tr("CT_TITLE")+"   "+str(game.journal.sea.evidence().size())+" / 3"
 	elif panel=="style": info = tr("LL_GO")
 	elif panel in ["broken","unreadable","reset"]: info = tr("LL_VILLAGE")
 	_center(info,160,44,TEAL)
@@ -123,6 +126,7 @@ func _panel() -> void:
 		_center(tr("OH"+str(game.selection)),160,141)
 	elif panel=="end":
 		var progress: Dictionary = game.journal.chapter.state
+		if not game.journal.sea.state.is_empty() and not progress.well: progress=game.journal.sea.state
 		if progress.is_empty():
 			_center(tr("LL_FULL")+"   /   "+tr("O"+str(game.journal.style)),160,124,GOLD)
 		else:

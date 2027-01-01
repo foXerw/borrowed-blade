@@ -1,14 +1,16 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M13 试玩版 · 没人下班的钟楼**　山路边有十二只饭盒。送上去的时候是满的，放下来时，还是满的。
+**M14 试玩版 · 烧掉船帆的人**　海上有人在烧白帆。等你追过三座海岸，把帆上的火洞对着灯，才能看清当年的逃生路线。
 
-![月林钟庭的换班棚和十二只饭盒](docs/media/m13-grove.png)
+![风峡帆桥，白帆背后露出三个火洞](docs/media/m14-work1.png)
 
 从标题第一项 **故事  天亮就还** 开始，在末灯村拿到空铭，带着雀子的借据上山。已打通 M12 的玩家可选 **继续故事**，保留离村时的战技和持招。晨钟和烬潮仍可从标题独立游玩。
 
 第一章有五段主线、七场战斗、三段林道和一口可回访的回铃井。跳上树冠迎战霜卫，在倒悬圣堂引开紫光，过廊桥时回头看一眼。打败赫铎后，亲手拉响晨钟，取海图登船。
 
-[第一章实机与验收](docs/06_qa/m13.md) · [序章实机与验收](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m13.txt)
+已有 M13 登船存档，选择 **继续故事 → 进入第二章**。潮港、风峡、天堤可按任意顺序靠岸。每岸第二战可选单挑或双敌。把三件证物带回引航艇，在船墓辨认缆绳，去沉星殿向莎汀讨回那把刀。拖船斜台和第一章的回铃井都可以回访。
+
+[第二章实机与验收](docs/06_qa/m14.md) · [第一章](docs/06_qa/m13.md) · [序章](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m14.txt)
 
 ## M11 故事设计 · 天亮就还
 
@@ -18,7 +20,7 @@
 
 ## 开始游戏
 
-拿到 Windows 试玩包后，解压运行 `M13-Win64/BorrowedBlade-M13.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M14-Win64/BorrowedBlade-M14.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -99,7 +101,7 @@ godot --path game
 
 ```text
 game/
-├── levels/           标题、末灯村、钟楼、冒险、林道、演武场、设置
+├── levels/           标题、末灯村、钟楼、三岸、冒险、林道、演武场、设置
 ├── actors/           勇者与守卫状态机、像素动画和首领
 ├── combat/           帧数据、三段连斩、闪避、招式和音效
 ├── run/              房间状态、护符、晨钟、存档和键位
@@ -116,10 +118,12 @@ game/
 # 单跑完整冒险或图形回放
 godot --path game --fixed-fps 60 --script res://tests/lastlight.gd -- --capture
 godot --path game --fixed-fps 60 --script res://tests/belltower.gd -- --capture
+godot --headless --path game --script res://tests/cindertide_story.gd
+godot --path game --fixed-fps 60 --script res://tests/sails.gd -- --capture
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
 godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-M13 试玩包包含故事序章和第一章、两篇独立短局和演武场。故事第二章至魔王城和三个结局尚未开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M14 试玩包包含故事序章、第一章、第二章、两篇独立短局和演武场。故事第三章至魔王城和三个结局尚未开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

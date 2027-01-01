@@ -96,7 +96,8 @@ func _resume() -> void:
 	elif s.well:
 		if s.bell==3: wait=68
 	elif step==M.SAILED:
-		_menu("end")
+		if journal.sea.state.is_empty(): _menu("end")
+		else: _voyage()
 	elif INTRO.has(step):
 		_say(INTRO[step])
 
@@ -233,7 +234,7 @@ func rows() -> Array:
 			var forward: String="BT_BRIDGE" if step==M.FORK else "BT_RIVER"
 			return [forward,"BT_SIDE","BACK"] if s.bell<4 else [forward,"BACK"]
 		"well": return ["BT_REPEAT" if tip=="BT_WRONG" else "BT_WELL0","BT_SOLO"]
-		"end": return ["HOME","BT_SIDE","BT_MAP"] if s.bell<4 else ["HOME","BT_MAP"]
+		"end": return ["CT_GO","BT_SIDE","BT_MAP","HOME"] if s.bell<4 else ["CT_GO","BT_MAP","HOME"]
 	return []
 
 
@@ -261,6 +262,7 @@ func _select() -> void:
 	var key: String=rows()[selection]
 	match key:
 		"HOME": _home()
+		"CT_GO": _voyage()
 		"RESUME","BACK": _cancel()
 		"BUILD": _menu("items")
 		"BT_MAP":
@@ -386,6 +388,28 @@ func _launch(node: Node2D) -> void:
 	add_child(node)
 	node.set_process_input(false)
 	node.call_deferred("set_process_input",true)
+
+
+func _voyage() -> void:
+	if journal.sea.state.is_empty():
+		if not journal.sea.embark(s): return
+		_save()
+	var voyage=load("res://levels/cindertide_story.tscn").instantiate()
+	voyage.journal=journal
+	voyage.pad=pad
+	voyage.persist=persist
+	voyage.revisit.connect(_pier_return,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
+	_launch(voyage)
+
+
+func _pier_return() -> void:
+	pad=activity.pad
+	_restore()
+	if chapter.return_to_well():
+		_save()
+		_arrive(true)
+		if s.bell==3: wait=68
+	else: _menu("end")
 
 
 func _battle() -> void:

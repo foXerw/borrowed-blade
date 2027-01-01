@@ -3,7 +3,9 @@ extends RefCounted
 ## that single cursor, so a reload cannot award the sword or tag a second time.
 const Store = preload("res://run/save_store.gd")
 const Tower = preload("res://run/belltower.gd")
+const Sea = preload("res://run/cindertide_story.gd")
 var chapter := Tower.new()
+var sea := Sea.new()
 enum Step { HOME, LAMP, STREET, BRIDGE, TABLE, HAND, TRACE, SLIP, SWORD,
 	ARMED, BATTLE, TAG, LATCH, LETTER, LEAVE, DONE }
 const PREFIX := "user://story"
@@ -28,13 +30,16 @@ func _init(prefix := PREFIX) -> void:
 		style = data.style
 		slot = data.slot
 		method = data.method
-		if data.version==2: chapter=Tower.new(data.tower)
+		if data.version>=2: chapter=Tower.new(data.tower)
+		if data.version==3: sea.state=data.sea
 
 
 static func _valid(data: Dictionary) -> bool:
-	if not data.get("version") is int or data.version not in [1,2] or data.size()!=4+data.version:
+	if not data.get("version") is int or data.version not in [1,2,3] or data.size()!=4+data.version:
 		return false
-	if data.version==2 and (data.get("step")!=Step.DONE or not data.get("tower") is Dictionary or not Tower.valid(data.tower)):
+	if data.version>=2 and (data.get("step")!=Step.DONE or not data.get("tower") is Dictionary or not Tower.valid(data.tower)):
+		return false
+	if data.version==3 and (not data.get("sea") is Dictionary or not Sea.valid(data.sea,data.tower)):
 		return false
 	for key in ["step","style","slot","method"]:
 		if not data.get(key) is int:
@@ -50,6 +55,9 @@ func _save() -> void:
 	if not chapter.state.is_empty():
 		data.version=2
 		data.tower=chapter.state
+	if not sea.state.is_empty():
+		data.version=3
+		data.sea=sea.state
 	problem = store.write(data,generation)
 	if problem == OK:
 		generation = store.generation
@@ -58,6 +66,7 @@ func _save() -> void:
 
 func begin() -> void:
 	chapter=Tower.new()
+	sea=Sea.new()
 	step = Step.HOME
 	style = 0
 	slot = -1

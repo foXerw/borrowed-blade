@@ -341,6 +341,11 @@ func _physics_process(dt: float) -> void:
 
 
 func _break_apart(actor: Warden) -> void:
+	if encounter and encounter.spec.get("story",false) and encounter.spec.style==5:
+		# Sattin drops the blade. She is still needed to cut the flagship free.
+		sound.play("bell")
+		fx.dust(actor.position,5)
+		return
 	fx.burst(actor.position - Vector2(0,15),-actor.facing,0,2)
 	sound.play("break")
 	actor.hide()

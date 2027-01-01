@@ -270,6 +270,9 @@ static func install(persist := true) -> void:
 		var chapter := preload("res://ui/belltower_text.gd").LINES
 		for key in chapter:
 			locale.add_message(key, chapter[key][i])
+		var coast := preload("res://ui/cindertide_text.gd").LINES
+		for key in coast:
+			locale.add_message(key,coast[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 
