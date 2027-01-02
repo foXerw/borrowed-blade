@@ -60,10 +60,11 @@ func _key(action: StringName) -> String:
 	return tr(("PAD_" if game.pad else "KB_")+{"jump":"JUMP","move":"MOVE","slash":"CUT"}[action])
 
 
-func _dialogue() -> void:
+func _dialogue(offset:=0) -> void:
 	var lines: Array = game.Text.PAGES[game.talk]
 	var speaker := tr("LL_"+lines[game.page])
 	var speech := tr("LL_"+lines[game.page+1]).split("|")
+	draw_set_transform(Vector2(0,offset))
 	draw_rect(Rect2(9,6,302,54),INK)
 	draw_rect(Rect2(9,6,302,1),EDGE)
 	draw_rect(Rect2(9,59,302,1),GOLD)
@@ -77,6 +78,7 @@ func _dialogue() -> void:
 			draw_circle(Vector2(255+j*6,32+abs(3-j)*2),2,Color("f76649"))
 		draw_circle(Vector2(270,44),7,Color("b43c36"))
 		draw_line(Vector2(265,49),Vector2(275,40),GOLD)
+	draw_set_transform(Vector2.ZERO)
 	_center(_key("accept")+"  "+tr("LL_OK"),159,164,TEAL)
 	_center(_key("back")+"  "+tr("LL_SKIP"),269,164)
 
@@ -101,6 +103,7 @@ func _panel() -> void:
 		if not game.journal.sea.state.is_empty(): title.end="CT_LOAD"
 		if _at_river(): title.end="RV_LOAD"
 		if _at_foundry(): title.end="FD_LOAD"
+		if _at_city(): title.end="KC_LOAD"
 	_center(tr(title[panel]),160,28,GOLD)
 	var n: int = game.scene_step
 	var info := "P0%d   "%game.journal.segment()+tr("LL_"+game.GOALS[n])
@@ -114,6 +117,7 @@ func _panel() -> void:
 				info = tr("CT_TITLE")+"   "+str(game.journal.sea.evidence().size())+" / 3"
 				if _at_river(): info=tr("RV_TITLE")+"   "+str(game.journal.river.state.homes)+" / 3"
 				if _at_foundry(): info=tr("FD_TITLE")
+				if _at_city(): info=tr("KC_TITLE")
 	elif panel=="style": info = tr("LL_GO")
 	elif panel in ["broken","unreadable","reset"]: info = tr("LL_VILLAGE")
 	_center(info,160,44,TEAL)
@@ -133,6 +137,7 @@ func _panel() -> void:
 		if not game.journal.sea.state.is_empty() and not progress.well: progress=game.journal.sea.state
 		if _at_river(): progress=game.journal.river.state
 		if _at_foundry(): progress=game.journal.foundry.state
+		if _at_city(): progress=game.journal.city.state
 		if progress.is_empty():
 			_center(tr("LL_FULL")+"   /   "+tr("O"+str(game.journal.style)),160,124,GOLD)
 		else:
@@ -145,6 +150,10 @@ func _panel() -> void:
 		if game.journal.recovered: note = tr("LL_SAVED")
 		if game.journal.problem!=OK: note = tr("LL_ERROR")
 		_center(note,160,145,IVORY if game.journal.problem==OK else GOLD)
+
+
+func _at_city() -> bool:
+	return _at_foundry() and not game.journal.city.state.is_empty()
 
 
 func _at_foundry() -> bool:

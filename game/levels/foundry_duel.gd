@@ -6,7 +6,7 @@ const Local=preload("res://actors/warden/foundry_foe.gd")
 func _ready() -> void:
 	super._ready()
 	fighter.unleashed.connect(_record)
-	if rival.is_boss():
+	if encounter.spec.style==Local.Role.SHADOW:
 		# The plinth slopes to both walls. Neither end is a pit.
 		$Ground/Floor.disabled=true
 		var bank:=CollisionPolygon2D.new()

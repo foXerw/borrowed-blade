@@ -1,8 +1,8 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M16 试玩版 · 少了最后一下**　翻腕，发力，摊开手。桑枝教阿栗做灯的时候，总要看一眼徒弟的掌心烫没烫。王印铸坊里，一只铜手已经发力十七次，第三片铜叶始终没亮。
+**M17 试玩版 · 三个清晨**　魔王城的厨房里摆着十二张空椅子。敲敲弥叔座位上的软木，墙后有把勺子轻轻回了一下。
 
-![铸坊第二台教具的铜叶停在两片](docs/media/m16-stuck.png)
+![十二级台阶上，阿栗第一次见到奥岑](docs/media/m17-orsen.png)
 
 从标题第一项 **故事  天亮就还** 开始，在末灯村拿到空铭，带着雀子的借据上山。已打通 M12 的玩家可选 **继续故事**，保留离村时的战技和持招。晨钟和烬潮仍可从标题独立游玩。
 
@@ -14,7 +14,9 @@
 
 已有 M15 封布存档，选 **继续故事 → 进入第四章**。在章首可改战技和难度，持招随身，护符重新选。看两台引水教具，在刻字间拼好剑刃，再下井挂回配重。落锤和手轮都能松销。见到桑枝的铜影后，记住序章铺门上的两道刻痕。
 
-[第四章实机与验收](docs/06_qa/m16.md) · [第三章](docs/06_qa/m15.md) · [第二章](docs/06_qa/m14.md) · [第一章](docs/06_qa/m13.md) · [序章](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m16.txt)
+已有 M16 货笼存档，选 **继续故事 → 进入终章**。在厨房拆掉三束新线，去试闸廊看水流经谁家，再上十二级台阶找奥岑。漏掉的支线可以在试闸廊或最后交接前补做。通关后能回到选择前，用同一份存档看完三个清晨。
+
+[终章实机与验收](docs/06_qa/m17.md) · [第四章](docs/06_qa/m16.md) · [第三章](docs/06_qa/m15.md) · [第二章](docs/06_qa/m14.md) · [第一章](docs/06_qa/m13.md) · [序章](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m17.txt)
 
 ## M11 故事设计 · 天亮就还
 
@@ -24,7 +26,7 @@
 
 ## 开始游戏
 
-拿到 Windows 试玩包后，解压运行 `M16-Win64/BorrowedBlade-M16.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M17-Win64/BorrowedBlade-M17.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -105,7 +107,7 @@ godot --path game
 
 ```text
 game/
-├── levels/           标题、末灯村、钟楼、三岸、白苇、铸坊、冒险、林道、演武场、设置
+├── levels/           标题、末灯村、钟楼、三岸、白苇、铸坊、魔王城、冒险、林道、演武场、设置
 ├── actors/           勇者与守卫状态机、像素动画和首领
 ├── combat/           帧数据、三段连斩、闪避、招式和音效
 ├── run/              房间状态、护符、晨钟、存档和键位
@@ -128,10 +130,14 @@ godot --headless --path game --script res://tests/reed_cart.gd
 godot --path game --fixed-fps 60 --script res://tests/river.gd -- --capture
 godot --headless --path game --script res://tests/foundry_lesson.gd
 godot --path game --fixed-fps 60 --script res://tests/foundry.gd -- --capture
+godot --headless --path game --script res://tests/city_kitchen.gd
+godot --headless --path game --script res://tests/mornings.gd
+godot --path game --fixed-fps 60 --script res://tests/citadel.gd -- --capture
+godot --headless --path game --fixed-fps 60 --script res://tests/citadel.gd -- --english
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
 godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-M16 试玩包包含故事序章、第一至第四章、三条支线、两篇独立短局和演武场。主线已开放 23 / 28 段。当前可玩到货笼抵达魔王城，终章和三个尾声尚未开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M17 已开放主线 28 / 28 段、支线 3 / 3 段和三个可操作的尾声。从末灯村到魔王城可以一路玩到结局。两篇独立短局和演武场继续开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

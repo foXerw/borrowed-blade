@@ -279,6 +279,9 @@ static func install(persist := true) -> void:
 		var foundry := preload("res://ui/foundry_text.gd").LINES
 		for key in foundry:
 			locale.add_message(key,foundry[key][i])
+		var city:=preload("res://ui/citadel_text.gd").LINES
+		for key in city:
+			locale.add_message(key,city[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 

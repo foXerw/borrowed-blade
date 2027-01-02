@@ -123,7 +123,9 @@ func _resume() -> void:
 	elif step==F.LESSON and not s.seen: _say("intro")
 	elif step==F.HAND: _tip("FD_NO_SWORD")
 	elif step==F.BOWLS: _movie("bowls")
-	elif step==F.END: _menu("end")
+	elif step==F.END:
+		if journal.city.state.is_empty(): _menu("end")
+		else: _citadel()
 
 
 func _advance(mark: int) -> void:
@@ -305,7 +307,7 @@ func rows() -> Array:
 		"pause": return ["RESUME","BUILD","FD_RECORD","FD_RIVER","HOME"]
 		"log": return ["BACK"]
 		"letter": return ["FD_READ","FD_KEEP","BACK"]
-		"end": return ["FD_RECORD","BUILD","FD_RIVER","HOME"]
+		"end": return ["KC_GO","FD_RECORD","BUILD","FD_RIVER","HOME"]
 		"weight":
 			match s.weights[station]:
 				W.RUST:
@@ -367,6 +369,7 @@ func _choose() -> void:
 		"BUILD": _menu("items")
 		"FD_RECORD": _menu("log")
 		"FD_RIVER": _return_river()
+		"KC_GO": _citadel()
 		"FD_READ": _say("letter")
 		"FD_KEEP": _advance(F.PUSH)
 		"LL_RETRY": _battle()
@@ -380,6 +383,22 @@ func _choose() -> void:
 			if action=="FD_STRIKE": hero.get_node("Hero").imprint=null
 			_save()
 			_movie("wheel" if action=="FD_WHEEL" else "hit" if action=="FD_STRIKE" else "jack")
+
+
+func _citadel() -> void:
+	if journal.city.start(s): _save()
+	if journal.city.state.is_empty(): return
+	_menu("")
+	lens.enabled=false
+	world.hide()
+	hud.hide()
+	activity=load("res://levels/citadel.tscn").instantiate()
+	activity.journal=journal
+	activity.pad=pad
+	activity.persist=persist
+	add_child(activity)
+	activity.set_process_input(false)
+	activity.call_deferred("set_process_input",true)
 
 
 func _battle_start() -> void:

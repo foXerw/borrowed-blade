@@ -1,4 +1,4 @@
-extends "res://tests/smoke.gd"
+extends "smoke.gd"
 ## Tests drive real input events, CharacterBody2D and the normal physics loop.
 const Duel = preload("res://levels/sparring.tscn")
 const Fighter = preload("res://combat/swordsman.gd")

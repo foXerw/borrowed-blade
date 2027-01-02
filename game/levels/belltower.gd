@@ -72,6 +72,7 @@ func _ready() -> void:
 	Words.install(persist)
 	if not journal: journal=Journal.new()
 	chapter=journal.chapter
+	journal.visit_side.connect(_from_citadel,CONNECT_DEFERRED)
 	style=journal.style
 	sound.volume=Words.preferences().sound if persist else 0
 	hero.set_physics_process(false)
@@ -191,7 +192,7 @@ func _next(skip: bool) -> void:
 	if skip or page>=Text.PAGES[talk].size():
 		talk=""
 		page=0
-		if step==M.SAILED and not s.well: _menu("end")
+		if step==M.SAILED and not s.well: _pier_exit()
 	sound.play("cue",1.07)
 
 
@@ -308,7 +309,19 @@ func _leave_well() -> void:
 	s.well=false
 	_save()
 	_arrive(true)
-	if step==M.SAILED: _menu("end")
+	if step==M.SAILED: _pier_exit()
+
+
+func _pier_exit() -> void:
+	if journal.city.state.is_empty(): _menu("end")
+	else: _voyage()
+
+
+func _from_citadel() -> void:
+	# Reuse the original playable routes, including their existing checkpoints.
+	if not activity or journal.city.state.is_empty(): return
+	_restore()
+	_resume()
 
 
 func _interact() -> void:

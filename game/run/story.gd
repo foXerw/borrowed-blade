@@ -6,6 +6,9 @@ const Tower = preload("res://run/belltower.gd")
 const Sea = preload("res://run/cindertide_story.gd")
 const River = preload("res://run/river.gd")
 const Foundry = preload("res://run/foundry.gd")
+const Citadel = preload("res://run/citadel.gd")
+signal visit_side
+var city := Citadel.new()
 var foundry := Foundry.new()
 var river := River.new()
 var chapter := Tower.new()
@@ -37,11 +40,12 @@ func _init(prefix := PREFIX) -> void:
 		if data.version>=2: chapter=Tower.new(data.tower)
 		if data.version>=3: sea.state=data.sea
 		if data.version>=4: river.state=data.river
-		if data.version==5: foundry.state=data.foundry
+		if data.version>=5: foundry.state=data.foundry
+		if data.version==6: city.load_state(data.city)
 
 
 static func _valid(data: Dictionary) -> bool:
-	if not data.get("version") is int or data.version not in [1,2,3,4,5] or data.size()!=4+data.version:
+	if not data.get("version") is int or data.version not in [1,2,3,4,5,6] or data.size()!=4+data.version:
 		return false
 	if data.version>=2 and (data.get("step")!=Step.DONE or not data.get("tower") is Dictionary or not Tower.valid(data.tower)):
 		return false
@@ -49,8 +53,13 @@ static func _valid(data: Dictionary) -> bool:
 		return false
 	if data.version>=4 and (not data.get("river") is Dictionary or not River.valid(data.river,data.sea)):
 		return false
-	if data.version==5 and (not data.get("foundry") is Dictionary or not Foundry.valid(data.foundry,data.river)):
+	if data.version>=5 and (not data.get("foundry") is Dictionary or not Foundry.valid(data.foundry,data.river)):
 		return false
+	if data.version==6:
+		var mask:=Citadel.gear(data.tower,data.sea,data.river)
+		if not data.get("city") is Dictionary or not Citadel.valid(data.city,data.foundry,mask): return false
+		var away:=int(data.tower.well)+int(data.sea.side)+int(data.river.side)
+		if away>1 or (away and (data.city.ending>=0 or data.city.step not in [Citadel.Step.GALLERY,Citadel.Step.CHOOSE])): return false
 	for key in ["step","style","slot","method"]:
 		if not data.get(key) is int:
 			return false
@@ -74,6 +83,9 @@ func _save() -> void:
 	if not foundry.state.is_empty():
 		data.version=5
 		data.foundry=foundry.state
+	if not city.state.is_empty():
+		data.version=6
+		data.city=city.state
 	problem = store.write(data,generation)
 	if problem == OK:
 		generation = store.generation
@@ -81,6 +93,7 @@ func _save() -> void:
 
 
 func begin() -> void:
+	city=Citadel.new()
 	chapter=Tower.new()
 	sea=Sea.new()
 	river=River.new()

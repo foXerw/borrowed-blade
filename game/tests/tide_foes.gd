@@ -1,4 +1,4 @@
-extends "res://tests/combat.gd"
+extends "combat.gd"
 ## Unit geometry and real input in the normal duel. -- --capture is optional.
 const EchoMove = preload("res://combat/echo_move.gd")
 const Encounter = preload("res://run/encounter.gd")
@@ -153,6 +153,14 @@ func _transfer() -> void:
 	for i in 5:
 		check(w.echo_for(i).kind == i, "stable skill id %d" % i)
 	check(w.echo_for(-1) == null and w.echo_for(5) == null, "invalid slots are empty")
+	for kind in [Kind.LIFT, Kind.SNIP, Kind.HAMMER]:
+		level.encounter.spec.slot = kind
+		level.encounter.spec.story = true
+		level.restart()
+		check(f.stored and f.stored.kind == kind and f.stored.target.y == 139, "story slot %d" % kind)
+		level.encounter.spec.erase("story")
+		level.restart()
+		check(f.stored == null and hero.get_node("Hero").imprint == null, "no story move in voyage")
 
 
 func _stage(style: int, opening: int, gap: int, slot := -1, oath := 0) -> void:

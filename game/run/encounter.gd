@@ -4,6 +4,7 @@ const Relics = preload("res://run/relics.gd")
 const Fighter = preload("res://combat/swordsman.gd")
 const Rules = preload("res://combat/rules.gd")
 const Strike = preload("res://combat/strike.gd")
+const Kind = preload("res://combat/echo_move.gd").Kind
 var charms: Relics
 var spec: Dictionary
 
@@ -48,6 +49,9 @@ func start(f: Fighter, foe: Node2D) -> void:
 	f.health = spec.life
 	if spec.slot >= 0:
 		f.stored = foe.echo_for(spec.slot)
+		# The citadel stairs reuse ordinary guards, even with a story move in hand.
+		if not f.stored and spec.get("story",false) and spec.slot in [Kind.LIFT,Kind.SNIP,Kind.HAMMER]:
+			f.stored = preload("res://combat/story_moves.gd").make(spec.slot,f.rules.rush,foe.position.y)
 		f.body.get_node("Hero").imprint = f.stored
 	charms.enter(f)
 
