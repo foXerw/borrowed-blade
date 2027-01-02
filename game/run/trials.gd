@@ -2,6 +2,7 @@ extends RefCounted
 ## No chapter objects survive the initial unlock check. All combats start from
 ## a fresh room and the five-bout circuit has its own, in-memory backpack.
 const Journal = preload("res://run/story.gd")
+const Slots = preload("res://run/story_slots.gd")
 const Store = preload("res://run/save_store.gd")
 const PREFIX := "user://echo_trials"
 const CIRCUIT := 6
@@ -26,9 +27,10 @@ var saved := true
 
 
 func _init(story_prefix := Journal.PREFIX, score_prefix := PREFIX) -> void:
-	var j := Journal.new(story_prefix)
-	story_error = j.problem != OK
-	unlocked = progress(j)
+	for i in Slots.COUNT:
+		var j := Journal.new(Slots.path(story_prefix,i))
+		story_error = story_error or j.problem != OK
+		unlocked = maxi(unlocked,progress(j))
 	choice = unlocked
 	store = Store.new(score_prefix, _valid)
 	scores = store.read_snapshot().get("scores",{})

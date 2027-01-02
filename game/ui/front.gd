@@ -75,7 +75,7 @@ func _activate() -> void:
 	match _rows()[selected]:
 		"STORY":
 			leaving = true
-			get_tree().change_scene_to_file("res://levels/lastlight.tscn")
+			get_tree().change_scene_to_file("res://levels/lamp_shelf.tscn")
 		"TIDE", "EXPLORE", "RECORDS":
 			preload("res://run/expedition.gd").at_sea = _rows()[selected] == "TIDE"
 			preload("res://run/expedition.gd").records = _rows()[selected] == "RECORDS"

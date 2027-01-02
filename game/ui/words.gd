@@ -285,6 +285,9 @@ static func install(persist := true) -> void:
 		var trials:=preload("res://ui/trial_text.gd").LINES
 		for key in trials:
 			locale.add_message(key,trials[key][i])
+		var book := preload("res://ui/keepsake_text.gd").LINES
+		for key in book:
+			locale.add_message(key,book[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 

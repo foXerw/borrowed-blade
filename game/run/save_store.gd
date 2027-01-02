@@ -53,14 +53,17 @@ func read_snapshot() -> Dictionary:
 	return newest
 
 
-func write(snapshot: Dictionary, expected_generation := -1) -> Error:
+func write(snapshot: Dictionary, expected_generation := -1, expected_data := {}) -> Error:
 	if not _valid(snapshot):
 		return _fail(ERR_INVALID_DATA)
-	read_snapshot()
+	var current := read_snapshot()
 	if last_error != OK:
 		return last_error
 	# A previously opened window may still hold an older, otherwise valid profile.
 	if expected_generation >= 0 and generation != expected_generation:
+		return _fail(ERR_BUSY)
+	# An archived lamp can be reused, starting its generation count over.
+	if not expected_data.is_empty() and current != expected_data:
 		return _fail(ERR_BUSY)
 	if generation == 0x7fffffffffffffff:
 		return _fail(ERR_OUT_OF_MEMORY)
@@ -101,11 +104,13 @@ func archive_damaged() -> Error:
 	return clear(0)
 
 
-func clear(expected_generation := -1) -> Error:
-	read_snapshot()
+func clear(expected_generation := -1, expected_data := {}) -> Error:
+	var current := read_snapshot()
 	if last_error != OK and last_error != ERR_FILE_CORRUPT:
 		return last_error
 	if expected_generation >= 0 and generation != expected_generation:
+		return _fail(ERR_BUSY)
+	if not expected_data.is_empty() and current != expected_data:
 		return _fail(ERR_BUSY)
 	# Delete the backup before the current generation. An interrupted clear must
 	# leave either the latest checkpoint or no progress, never an older checkpoint.

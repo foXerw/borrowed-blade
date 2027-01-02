@@ -24,11 +24,13 @@ var method := 0
 var generation := 0
 var problem: Error = OK
 var recovered := false
+var _baseline: Dictionary
 
 
 func _init(prefix := PREFIX) -> void:
 	store = Store.new(prefix, _valid)
 	var data := store.read_snapshot()
+	_baseline = data.duplicate(true)
 	generation = store.generation
 	problem = store.last_error
 	recovered = store.recovered
@@ -69,7 +71,7 @@ static func _valid(data: Dictionary) -> bool:
 		(data.step >= Step.TAG and data.method in [1,2]))
 
 
-func _save() -> void:
+func snapshot() -> Dictionary:
 	var data := {"version":1, "step":step, "style":style, "slot":slot, "method":method}
 	if not chapter.state.is_empty():
 		data.version=2
@@ -86,8 +88,14 @@ func _save() -> void:
 	if not city.state.is_empty():
 		data.version=6
 		data.city=city.state
-	problem = store.write(data,generation)
+	return data
+
+
+func _save() -> void:
+	var data := snapshot()
+	problem = store.write(data,generation,_baseline)
 	if problem == OK:
+		_baseline = data.duplicate(true)
 		generation = store.generation
 		recovered = store.recovered
 

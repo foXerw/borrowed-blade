@@ -103,7 +103,7 @@ func _dialogue(offset:=0) -> void:
 
 func pick(p: Vector2) -> int:
 	if not game.panel: return -1
-	for i in game.PANELS[game.panel].size():
+	for i in game.options().size():
 		if Rect2(70,62+i*19,180,18).has_point(p): return i
 	return -1
 
@@ -139,7 +139,7 @@ func _panel() -> void:
 	elif panel=="style": info = tr("LL_GO")
 	elif panel in ["broken","unreadable","reset"]: info = tr("LL_VILLAGE")
 	_center(info,160,44,TEAL)
-	var items: Array = game.PANELS[panel]
+	var items: Array = game.options()
 	for i in items.size():
 		var y := 62+i*19
 		var selected: bool = i==game.selection

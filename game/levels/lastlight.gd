@@ -21,6 +21,7 @@ const PANELS := {
 }
 var journal: Journal
 var prefix := Journal.PREFIX
+var from_shelf := false
 var persist := true
 var nav := preload("res://ui/navigation.gd").new()
 var panel := ""
@@ -76,8 +77,10 @@ func _ready() -> void:
 		_menu("broken" if journal.problem == ERR_FILE_CORRUPT else "unreadable")
 	elif scene_step == S.DONE:
 		_menu("end")
+		if from_shelf: _choose()
 	elif journal.generation:
-		_menu("load")
+		if from_shelf: _continue()
+		else: _menu("load")
 	else:
 		_begin()
 
@@ -161,9 +164,18 @@ func _menu(name_: String) -> void:
 	_clear()
 
 
+func options() -> Array:
+	if from_shelf and panel in ["pause","end"]:
+		return [PANELS[panel][0],"BK_TITLE","HOME"]
+	return PANELS[panel]
+
+
 func _choose() -> void:
-	var item: String = PANELS[panel][selection]
+	var item: String = options()[selection]
 	match item:
+		"BK_TITLE":
+			locked = true
+			get_tree().change_scene_to_file("res://levels/lamp_shelf.tscn")
 		"BT_KEEP":
 			locked = true
 			world.hide()
@@ -516,7 +528,7 @@ func _input(event: InputEvent) -> void:
 		elif accept:
 			_choose()
 		elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
-			selection = posmod(selection + (1 if event.is_action_pressed("ui_down") else -1),PANELS[panel].size())
+			selection = posmod(selection + (1 if event.is_action_pressed("ui_down") else -1),options().size())
 			panel_clock = 0
 			sound.play("cue")
 		return
