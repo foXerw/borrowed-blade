@@ -60,25 +60,43 @@ func _key(action: StringName) -> String:
 	return tr(("PAD_" if game.pad else "KB_")+{"jump":"JUMP","move":"MOVE","slash":"CUT"}[action])
 
 
+const Speaker=preload("res://art/speakers.gd")
+const PREV:=Rect2(0,159,101,21)
+var miniature:=Speaker.new(38,46)
+
+
+func review_line(event: InputEvent, click: bool) -> bool:
+	# On the first page there is no PREV label. The whole strip still advances.
+	if not event.is_action_pressed("ui_up") and not (game.page>0 and click and PREV.has_point(event.position)): return false
+	if game.page>0:
+		game.page-=2
+		game.sound.play("cue",0.85)
+	return true
+
+
 func _dialogue(offset:=0) -> void:
 	var lines: Array = game.Text.PAGES[game.talk]
-	var speaker := tr("LL_"+lines[game.page])
+	var key: String=lines[game.page]
 	var speech := tr("LL_"+lines[game.page+1]).split("|")
+	var pages:=floori(lines.size()*0.5)
+	var current:=floori(game.page*0.5)
+	var tone:=TEAL if Speaker.CAST[key]=="li" else GOLD
 	draw_set_transform(Vector2(0,offset))
-	draw_rect(Rect2(9,6,302,54),INK)
-	draw_rect(Rect2(9,6,302,1),EDGE)
-	draw_rect(Rect2(9,59,302,1),GOLD)
-	draw_rect(Rect2(9,6,2,54),GOLD)
-	_label(speaker,21,10,GOLD)
-	_label("%d / %d"%[1+int(game.page/2.0),int(lines.size()/2.0)],232,10,TEAL)
-	for i in speech.size(): _label(speech[i],21,26+14*i)
-	if game.talk=="note":
-		# Six distinct fingertip prints above a broken wax seal.
-		for j in 6:
-			draw_circle(Vector2(255+j*6,32+abs(3-j)*2),2,Color("f76649"))
-		draw_circle(Vector2(270,44),7,Color("b43c36"))
-		draw_line(Vector2(265,49),Vector2(275,40),GOLD)
+	draw_rect(Rect2(5,5,312,57),Color("08091eaf"))
+	draw_rect(Rect2(4,4,312,56),EDGE)
+	draw_rect(Rect2(5,5,310,54),INK)
+	draw_rect(Rect2(5,58,310,1),tone)
+	draw_rect(Rect2(8,8,40,48),tone.darkened(0.37))
+	draw_texture(miniature.portrait(key,game.clock),Vector2(9,9))
+	_label(tr("LL_"+key),51,9,tone)
+	draw_rect(Rect2(51,22,258,1),Color("423047"))
+	for i in pages:
+		var x:=254-9*(pages-i)
+		if i==current: Rune.star(self,Vector2(x,14),3,tone)
+		else: draw_rect(Rect2(x-1,13,3,3),tone if i<current else Color("66586d"))
+	for i in speech.size(): _label(speech[i],51,26+14*i)
 	draw_set_transform(Vector2.ZERO)
+	if current>0: _center("UP  "+tr("LL_PREV"),53,164)
 	_center(_key("accept")+"  "+tr("LL_OK"),159,164,TEAL)
 	_center(_key("back")+"  "+tr("LL_SKIP"),269,164)
 
@@ -144,7 +162,7 @@ func _panel() -> void:
 			_center(tr("RUN_HP")%progress.hp+"   /   "+tr("O"+str(progress.style)),160,124,TEAL)
 	elif panel in ["load","pause"]:
 		_inventory(124)
-	elif panel=="retry": _center(tr("LL_FREE"),160,125)
+	elif panel=="retry": _center(tr("LL_COVER" if game.selection==1 else "LL_FREE"),160,125)
 	if panel!="style":
 		var note := _key("accept")+"  "+tr("CONFIRM")+"    "+tr("PAD_LANG" if game.pad else "KB_LANG")+"  "+tr("LANG")
 		if game.journal.recovered: note = tr("LL_SAVED")

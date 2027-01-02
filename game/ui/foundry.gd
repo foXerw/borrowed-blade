@@ -44,7 +44,7 @@ func _panel() -> void:
 			_buttons()
 			_back()
 			return
-		"retry": hint=tr("LL_FREE")
+		"retry": hint=tr("LL_COVER" if game.selection==1 else "LL_FREE")
 		"weight":
 			info=tr("FD_LEFT" if game.station==0 else "FD_RIGHT")
 			hint=tr("FD_FIRST")

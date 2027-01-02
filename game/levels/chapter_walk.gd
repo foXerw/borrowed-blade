@@ -111,14 +111,16 @@ func _home() -> void:
 	get_tree().change_scene_to_file("res://levels/front.tscn")
 
 
-func _start_duel(scene: PackedScene,spec: Dictionary) -> void:
+func _start_duel(scene: PackedScene,spec: Dictionary,guarded:=false) -> void:
 	_menu("")
 	lens.enabled=false
 	world.hide()
 	hud.hide()
 	var arena=scene.instantiate()
+	if spec.has("scenery"):
+		arena.get_node("Court").stage=preload("res://art/story_court.gd").new(spec.scenery)
 	activity=arena
-	arena.encounter=Room.new(spec)
+	arena.encounter=Room.new(spec,guarded)
 	arena.get_node("Interface/HUD").persist=persist
 	arena.settled.connect(_settled,CONNECT_ONE_SHOT)
 	arena.finished.connect(_finished,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
@@ -208,6 +210,7 @@ func _input(event: InputEvent) -> void:
 		_pause()
 		return
 	if talk:
+		if hud.review_line(event,click): return
 		if click or accept or cancel: _next(cancel or (click and event.position.x>232 and event.position.y>=155))
 		return
 	if cancel:

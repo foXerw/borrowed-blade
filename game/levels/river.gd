@@ -293,7 +293,7 @@ func rows() -> Array:
 			options.append("HOME")
 		"log": return ["BACK"]
 		"fight": return ["CT_BATTLE","BACK"]
-		"retry": return ["LL_RETRY","HOME"]
+		"retry": return ["LL_RETRY","LL_GUARD","HOME"]
 		"rope":
 			match s.knots:
 				T.GLOVE: options=["RV_SOAK"]
@@ -327,7 +327,7 @@ func _choose() -> void:
 		"HOME": _home()
 		"BACK":
 			if source=="log": _menu(previous)
-		"LL_RETRY": _battle()
+		"LL_RETRY","LL_GUARD": _battle(action=="LL_GUARD")
 		"RV_LOG":
 			previous=source
 			_menu("log")
@@ -390,8 +390,8 @@ func _from_lift() -> void:
 	_menu("end")
 
 
-func _battle() -> void:
-	_start_duel(Duel,river.encounter(journal.sea.state.items))
+func _battle(guarded:=false) -> void:
+	_start_duel(Duel,river.encounter(journal.sea.state.items),guarded)
 
 
 func _settled(won: bool) -> void:

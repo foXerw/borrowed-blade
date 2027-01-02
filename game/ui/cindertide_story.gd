@@ -170,7 +170,7 @@ func _panel() -> void:
 				var f: int=weave.family(id)
 				info=tr("FAM"+str(f))+"   %d / 4"%(weave.counts(s.items)[f]+1)
 		"dock": hint=tr("CT_E"+str(game.zone))+"    %d / 3"%game.sea.evidence().size()
-		"retry": hint=tr("TIDE_HINT5" if game.zone==6 else "RELAY_HINT" if s.elite else "LL_FREE")
+		"retry": hint=tr("LL_COVER" if sel==1 else "TIDE_HINT5" if game.zone==6 else "RELAY_HINT" if s.elite else "LL_FREE")
 		"end":
 			info=tr("CT_NEXT")
 			hint=tr("CT_TOW" if game.sea.winch() else "CT_MISS")

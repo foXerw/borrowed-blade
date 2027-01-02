@@ -303,7 +303,7 @@ func rows() -> Array:
 			var pair: Array=Forge.PAIRS[s.picks.size()]
 			return ["R"+str(pair[0]),"R"+str(pair[1]),"HEAL"]
 		"fight": return ["FD_FIGHT","BACK"]
-		"retry": return ["LL_RETRY","HOME"]
+		"retry": return ["LL_RETRY","LL_GUARD","HOME"]
 		"pause": return ["RESUME","BUILD","FD_RECORD","FD_RIVER","HOME"]
 		"log": return ["BACK"]
 		"letter": return ["FD_READ","FD_KEEP","BACK"]
@@ -372,7 +372,7 @@ func _choose() -> void:
 		"KC_GO": _citadel()
 		"FD_READ": _say("letter")
 		"FD_KEEP": _advance(F.PUSH)
-		"LL_RETRY": _battle()
+		"LL_RETRY","LL_GUARD": _battle(action=="LL_GUARD")
 		"FD_FIGHT":
 			if step==F.DOOR: _say("face")
 			else: _battle_start()
@@ -407,8 +407,8 @@ func _battle_start() -> void:
 	_battle()
 
 
-func _battle() -> void:
-	_start_duel(Duel,forge.encounter())
+func _battle(guarded:=false) -> void:
+	_start_duel(Duel,forge.encounter(),guarded)
 
 
 func _settled(won: bool) -> void:

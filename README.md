@@ -1,8 +1,10 @@
 # 勇者，借一招！ · Borrowed Blade
 
-**M17 试玩版 · 三个清晨**　魔王城的厨房里摆着十二张空椅子。敲敲弥叔座位上的软木，墙后有把勺子轻轻回了一下。
+**M18 试玩版 · 留一盏灯**　桑枝把最后一颗栗子留给了阿栗。灯匠铺的门背后，六岁和十八岁的两道刻痕上方，还多了一道。
 
-![十二级台阶上，阿栗第一次见到奥岑](docs/media/m17-orsen.png)
+![末灯村的灯匠铺，桑枝喊阿栗过来量身高](docs/media/m18-sang.png)
+
+读快了，按 **↑** 回看上一句。听见出刀声就可以按下一刀。战败后选 **护灯重试**，两盏灯能各挡一次伤害，打完这场就熄灭。已有 M17 存档可直接继续，三个清晨的记录都会保留。
 
 从标题第一项 **故事  天亮就还** 开始，在末灯村拿到空铭，带着雀子的借据上山。已打通 M12 的玩家可选 **继续故事**，保留离村时的战技和持招。晨钟和烬潮仍可从标题独立游玩。
 
@@ -16,7 +18,7 @@
 
 已有 M16 货笼存档，选 **继续故事 → 进入终章**。在厨房拆掉三束新线，去试闸廊看水流经谁家，再上十二级台阶找奥岑。漏掉的支线可以在试闸廊或最后交接前补做。通关后能回到选择前，用同一份存档看完三个清晨。
 
-[终章实机与验收](docs/06_qa/m17.md) · [第四章](docs/06_qa/m16.md) · [第三章](docs/06_qa/m15.md) · [第二章](docs/06_qa/m14.md) · [第一章](docs/06_qa/m13.md) · [序章](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m17.txt)
+[M18 实机与验收](docs/06_qa/m18.md) · [终章](docs/06_qa/m17.md) · [第四章](docs/06_qa/m16.md) · [第三章](docs/06_qa/m15.md) · [第二章](docs/06_qa/m14.md) · [第一章](docs/06_qa/m13.md) · [序章](docs/06_qa/m12.md) · [双语操作指南](docs/06_qa/play-m18.txt)
 
 ## M11 故事设计 · 天亮就还
 
@@ -26,7 +28,7 @@
 
 ## 开始游戏
 
-拿到 Windows 试玩包后，解压运行 `M17-Win64/BorrowedBlade-M17.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
+拿到 Windows 试玩包后，解压运行 `M18-Win64/BorrowedBlade-M18.exe`。程序为未签名 x64 测试构建。二进制包保存在本地构建目录，仓库提供完整源码。
 
 源码使用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/)，导入 [game/project.godot](game/project.godot) 后按 F5，或在仓库根目录运行以下命令。
 
@@ -42,10 +44,19 @@ godot --path game
 | 斩击、闪避、反击 | J、K 或 Shift、L | X、B、RB |
 | 鼠标战斗 | 左键斩、右键闪、中键反击 | — |
 | 暂停、确认、返回 | Esc、Enter、Esc | Start、A、B |
+| 回看本段上一句 | ↑ 或点左下角 | 十字键上 |
 | 切换语言 | F2 | Back |
 | 仅训练场切招与重置 | Tab、R | LB、Y |
 
-标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m12.txt)。
+标题设置支持换键和还原，战斗中的 F1 切换金光缓速、F3 切换统计与判定框、F4 调整震动、M 调整音量。林道中左键跟随、右键跳跃，Esc 回标题。完整说明见[中英试玩指南](docs/06_qa/play-m18.txt)。
+
+## 出刀和借招
+
+前两刀响起时可以按下一刀，命中停顿会保留按键。脚下短条亮起时，闪避正在恢复。敌人攻击范围内的两个标记会向中间靠拢。见到金光再按闪避，有机会借到这一招。
+
+![封桥岗的金光提示与体力条之间的两盏护灯](docs/media/m18-window.png)
+
+「再试一次」保留原规则。「护灯重试」只影响本场剧情战，护灯会在护符之前挡下伤害，精准闪避窗口延长两帧，最长不超过闪避无敌时间。退出读档后恢复原规则。独立冒险和演武场没有护灯。
 
 ## 双敌接力
 
@@ -133,11 +144,14 @@ godot --path game --fixed-fps 60 --script res://tests/foundry.gd -- --capture
 godot --headless --path game --script res://tests/city_kitchen.gd
 godot --headless --path game --script res://tests/mornings.gd
 godot --path game --fixed-fps 60 --script res://tests/citadel.gd -- --capture
-godot --headless --path game --fixed-fps 60 --script res://tests/citadel.gd -- --english
+godot --headless --path game --fixed-fps 60 --script res://tests/citadel.gd -- --english --walk-only --lamps
+godot --path game --fixed-fps 60 --script res://tests/lamps.gd -- --capture
+# Windows 导出后，用 PowerShell 7.4 或更高版本解压、检查并运行包内程序
+pwsh -NoProfile -File ./tools/check-package.ps1
 godot --headless --path game --fixed-fps 60 --script res://tests/expedition.gd
 godot --path game --fixed-fps 60 --script res://tests/relay.gd -- --capture
 ```
 
 [数值资源](game/combat/sparring.tres) · [遭遇规则](game/run/journey.gd) · [战技与挑战](game/run/bells.gd) · [本地化表](game/ui/words.gd) · [M10 验收记录](docs/06_qa/m10.md) · [M9 验收记录](docs/06_qa/m9.md) · [立项目标](docs/00_product/brief.md)
 
-M17 已开放主线 28 / 28 段、支线 3 / 3 段和三个可操作的尾声。从末灯村到魔王城可以一路玩到结局。两篇独立短局和演武场继续开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。
+M18 已开放主线 28 / 28 段、支线 3 / 3 段和三个可操作的尾声。从末灯村到魔王城可以一路玩到结局。两篇独立短局和演武场继续开放。时长与反复游玩的吸引力待真人验证。角色、场景、字形和非音乐音效均由项目代码生成，未打包配乐。

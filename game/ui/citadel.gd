@@ -50,7 +50,7 @@ func _panel() -> void:
 		"fight":
 			info=tr(game.goal())
 			hint=tr("KC_TO_GATE" if game.step==City.Step.GATE else "KC_FOOT")
-		"retry": hint=tr("LL_FREE")
+		"retry": hint=tr("LL_COVER" if game.selection==1 else "LL_FREE")
 		"confirm":
 			info=tr(City.END_KEYS[game.choice])
 			hint=tr("KC_COST"+str(game.choice))

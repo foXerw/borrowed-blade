@@ -7,10 +7,13 @@ const Strike = preload("res://combat/strike.gd")
 const Kind = preload("res://combat/echo_move.gd").Kind
 var charms: Relics
 var spec: Dictionary
+var guarded := false
 
 
-func _init(room: Dictionary) -> void:
+func _init(room: Dictionary, with_lamps := false) -> void:
 	spec = room
+	# A retry aid belongs to this attempt only, never to a save or a seeded run.
+	guarded = with_lamps and (room.get("story",false) or room.get("lesson",false))
 	charms = Relics.new(room.items,room.get("tide",false))
 
 
@@ -40,6 +43,8 @@ func prepare(template: Rules) -> Rules:
 		rules.perfect_ticks = 8
 	preload("res://run/bells.gd").modify(rules,spec.get("bell",0))
 	charms.prepare(rules)
+	if guarded:
+		rules.perfect_ticks = mini(rules.i_frames, rules.perfect_ticks + 2)
 	return rules
 
 

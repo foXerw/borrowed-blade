@@ -84,7 +84,12 @@ func press(action: StringName) -> void:
 		&"counter":
 			if stored != null:
 				counter_queue = rules.counter_buffer
-		&"slash": slash_queue = rules.buffer
+		&"slash":
+			slash_queue = rules.buffer
+			# The swing sound is an input cue. A tap on that frame must
+			# survive until the next cut opens, even through hitstop.
+			if mode == Mode.CUT and index + 1 < rules.cuts.size() and frame >= move.windup - 2:
+				slash_queue = maxi(slash_queue, move.chain_at - frame)
 		&"evade":
 			dash_queue = rules.buffer
 			# A short directional tap may end before hitstop or gold slowdown does.

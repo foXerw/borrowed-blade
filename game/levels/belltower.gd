@@ -224,7 +224,7 @@ func rows() -> Array:
 		"pause": return ["RESUME","BT_SOLO","BUILD","HOME"] if s.well and not movie and not talk else ["RESUME","BT_MAP","BUILD","HOME"]
 		"items","map": return ["BACK"]
 		"fight": return ["BOSS_NAME","BACK"] if step==M.KING else ["CALM","RISK","BACK"]
-		"retry": return ["LL_RETRY","HOME"]
+		"retry": return ["LL_RETRY","LL_GUARD","HOME"]
 		"reward":
 			var choices: Array=[]
 			for id in chapter.offers():
@@ -278,7 +278,7 @@ func _select() -> void:
 			chapter.engage(key=="RISK")
 			_save()
 			_battle()
-		"LL_RETRY": _battle()
+		"LL_RETRY","LL_GUARD": _battle(key=="LL_GUARD")
 		"CROSS","BT_REPEAT","BT_WELL0": _trail()
 		"BT_SIDE":
 			if not chapter.return_to_well(): return
@@ -425,9 +425,9 @@ func _pier_return() -> void:
 	else: _menu("end")
 
 
-func _battle() -> void:
+func _battle(guarded:=false) -> void:
 	var duel=Duel.instantiate()
-	duel.encounter=Lesson.new(chapter.encounter(s.hard))
+	duel.encounter=Lesson.new(chapter.encounter(s.hard),guarded)
 	duel.get_node("Interface/HUD").persist=persist
 	duel.settled.connect(_settled,CONNECT_ONE_SHOT)
 	duel.finished.connect(_fight_done,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
@@ -623,6 +623,7 @@ func _input(event: InputEvent) -> void:
 		_pause()
 		return
 	if talk:
+		if hud.review_line(event,click): return
 		if accept or click or cancel: _next(cancel or (click and event.position.x>235 and event.position.y>155))
 		return
 	if cancel:

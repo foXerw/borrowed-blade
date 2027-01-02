@@ -51,7 +51,7 @@ func _panel() -> void:
 			info=tr("RUN_HP")%room.hp+"    /    "+tr("PILLAR" if boss else ("RUSH" if room.opening==0 else "QUAKE"))
 			hint=tr("BOSS_HINT" if boss else ("BT_ELITE" if sel==1 else "BT_HEAL"))
 		"retry":
-			hint=tr("LL_FREE")
+			hint=tr("LL_COVER" if sel==1 else "LL_FREE")
 		"reward":
 			var id: int=game.chapter.offers()[sel]
 			hint=tr("HEAL_DESC" if id<0 else "D"+str(id))

@@ -377,7 +377,7 @@ func rows() -> Array:
 			options.append("BACK")
 		"items": return ["BACK"]
 		"fight": return ["CALM","RELAY_RISK","BACK"] if step==C.SECOND else ["CT_BATTLE","BACK"]
-		"retry": return ["LL_RETRY","HOME"]
+		"retry": return ["LL_RETRY","LL_GUARD","HOME"]
 		"reward":
 			for id in sea.offers(): options.append("HEAL" if id==-1 else "R"+str(id))
 		"dock":
@@ -423,7 +423,7 @@ func _choose() -> void:
 			set_process_input(false)
 			revisit.emit()
 		"CT_BATTLE","CALM","RELAY_RISK": _begin_duel(action=="RELAY_RISK")
-		"LL_RETRY": _battle()
+		"LL_RETRY","LL_GUARD": _battle(action=="LL_GUARD")
 		"DOCK_HP","DOCK_MOVE":
 			line_id=1 if action=="DOCK_MOVE" else 0
 			_menu("")
@@ -514,14 +514,14 @@ func _begin_duel(pair: bool) -> void:
 	_battle()
 
 
-func _battle() -> void:
+func _battle(guarded:=false) -> void:
 	_menu("")
 	lens.enabled=false
 	world.hide()
 	hud.hide()
 	var arena=Duel.instantiate()
 	activity=arena
-	arena.encounter=Room.new(sea.encounter())
+	arena.encounter=Room.new(sea.encounter(),guarded)
 	arena.get_node("Interface/HUD").persist=persist
 	arena.settled.connect(_settled,CONNECT_ONE_SHOT)
 	arena.finished.connect(_finished,CONNECT_ONE_SHOT|CONNECT_DEFERRED)
@@ -695,6 +695,7 @@ func _input(event: InputEvent) -> void:
 		_pause()
 		return
 	if talk:
+		if hud.review_line(event,click): return
 		if click or accept or cancel: _next(cancel or (click and event.position.x>232 and event.position.y>=155))
 		return
 	if cancel:

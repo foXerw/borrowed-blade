@@ -45,6 +45,7 @@ var perfects := 0
 var last_move := &""
 var finishers := 0
 var injuries := 0
+var lamps := 0
 const TideField = preload("res://art/tide_region.gd")
 var field: TideField
 var surges := 0
@@ -205,6 +206,7 @@ func restart(reset_count := true) -> void:
 	fighter.reset(START)
 	finishers = 0
 	injuries = 0
+	lamps = 2 if encounter and encounter.guarded else 0
 	surges = 0
 	if field:
 		field.setup(theme_index)
@@ -233,6 +235,7 @@ func restart(reset_count := true) -> void:
 	total = 0
 	spar_ticks = 0
 	fx.clear()
+	hud.reset_bars()
 	$Resonance.reset()
 	sound.stop()
 	$Camera.offset = Vector2.ZERO
@@ -297,6 +300,7 @@ func _physics_process(dt: float) -> void:
 	if paused:
 		return
 	$Camera.offset = fx.step(dt, shake)
+	hud.advance_bars()
 	$Resonance.step()
 	if foe.state != Warden.Mode.WATCH and foe.state != Warden.Mode.DEAD and fighter.mode != Fighter.Mode.DOWN:
 		spar_ticks += 1
@@ -409,6 +413,7 @@ func _strike(target: Warden) -> void:
 		_notice(&"DOUBLE_HIT",36)
 		sound.play("impact",1.24)
 	var amount := target.take_hit(hit,direction,counter)
+	if amount>0: hud.damage(target,target.health+amount)
 	total += amount
 	fx.burst(target.position - Vector2(direction * 7,14), direction, amount, 3 if counter else fighter.index)
 
@@ -453,6 +458,15 @@ func _resolve() -> void:
 			_notice(&"EARLY", 35)
 		return
 	var knockback := foe.facing
+	# Preserve both the held move and any once-per-room charm. A lamp is
+	# consumed only by contact that got through the player's own defences.
+	if lamps > 0:
+		lamps -= 1
+		freeze = 5
+		fighter.protection = 12
+		fx.shelter(hero.position)
+		sound.play("bell",1.12 if lamps else 0.88)
+		return
 	var shield: bool = field != null and encounter.charms.weave.primed(2)
 	if encounter and encounter.charms.on_hurt(fighter):
 		freeze = 6
@@ -463,14 +477,16 @@ func _resolve() -> void:
 		# A player can cross behind the warden while the shockwave winds up.
 		knockback = 1 if hero.position.x >= danger.get_center().x else -1
 	var lesson: bool = encounter != null and encounter.spec.get("lesson",false)
+	var hp_before := fighter.health
 	fighter.take_hit(knockback, 1 if lesson and injuries < 2 else 0)
+	hud.damage(hero,hp_before)
 	injuries += 1
 	if in_adventure() and not fighter.health:
 		settled.emit(false)
 	freeze = maxi(freeze, 4)
 	streak = 0
 	streak_left = 0
-	fx.burst(hero.position - Vector2(0, 15), knockback, rules.foe_damage, 1, true)
+	fx.burst(hero.position - Vector2(0, 15), knockback, hp_before - fighter.health, 1, true)
 	sound.play("hurt")
 
 

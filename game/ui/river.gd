@@ -23,7 +23,7 @@ func _panel() -> void:
 			_buttons()
 			_back()
 			return
-		"retry": hint=tr("LL_FREE")
+		"retry": hint=tr("LL_COVER" if game.selection==1 else "LL_FREE")
 		"fight": hint=tr(["RV_TIP","RV_NET","RV_WELL"][[0,3,5].find(game.zone)])
 		"rope":
 			info=tr(game.goal())

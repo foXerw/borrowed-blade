@@ -12,6 +12,8 @@ var _life := PackedFloat32Array()
 var _burst := Vector2.ZERO
 var _size := 0.0
 var _flare := 0.0
+var _shelter := 0.0
+var _origin := Vector2.ZERO
 var _numbers: Array[Dictionary] = []
 var _ghosts: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
@@ -34,6 +36,7 @@ func clear() -> void:
 	_numbers.clear()
 	_ghosts.clear()
 	_flare = 0
+	_shelter = 0
 	kick = 0
 
 
@@ -74,7 +77,13 @@ func burst(at: Vector2, dir: int, damage: int, power: int, hurt := false) -> voi
 		_cursor = (_cursor + 1) % CAP
 
 
+func shelter(at: Vector2) -> void:
+	_shelter = 0.4
+	_origin = at.round() - Vector2(0,16)
+
+
 func step(dt: float, amount: int) -> Vector2:
+	_shelter = maxf(0, _shelter-dt)
 	age += dt
 	kick = maxf(0, kick - dt * 15)
 	_flare = maxf(0, _flare - dt)
@@ -95,6 +104,16 @@ func step(dt: float, amount: int) -> Vector2:
 
 
 func _draw() -> void:
+	if _shelter>0:
+		var t:=1.0-_shelter/0.4
+		var c:=Color("ffce65")
+		c.a=1.0-t*t
+		for i in 12:
+			var a:=TAU*i/12
+			var r:=17+floori(t*t*(10+i%3*6))
+			draw_arc(_origin,r,a+t,a+t+0.46*(1.0-t),5,c,2)
+			var p:=(_origin+Vector2.from_angle(a)*r-Vector2(0,8*t)).round()
+			draw_rect(Rect2(p,Vector2(2,2)),c)
 	for ghost in _ghosts:
 		var at: Vector2 = ghost.at
 		var ink := Color(0.25, 1, 0.94, ghost.t * 2.6)

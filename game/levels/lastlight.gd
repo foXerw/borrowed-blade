@@ -15,7 +15,7 @@ const TARGET := [187,268,337,629,718,683,862,998,1085,1170,1170,1207,1276,1350,1
 const SPAWN := [131,184,30,369,685,703,699,859,1008,1073,1158,1175,1210,1290,1374,1466]
 const PANELS := {
 	"load":["RESUME","LL_NEW","HOME"], "reset":["BACK","CONFIRM"],
-	"pause":["RESUME","LL_NEW","HOME"], "retry":["LL_RETRY","HOME"],
+	"pause":["RESUME","LL_NEW","HOME"], "retry":["LL_RETRY","LL_GUARD","HOME"],
 	"style":["O0","O1","O2"], "end":["BT_KEEP","LL_NEW","HOME"],
 	"broken":["HOME","LL_REPAIR"], "unreadable":["HOME"]
 }
@@ -191,9 +191,9 @@ func _choose() -> void:
 					return
 				journal = Journal.new(prefix)
 			_begin()
-		"LL_RETRY":
+		"LL_RETRY","LL_GUARD":
 			_menu("")
-			_fight()
+			_fight(item=="LL_GUARD")
 		"O0","O1","O2":
 			journal.leave(selection)
 			sound.play("bell")
@@ -349,16 +349,17 @@ func _movie_tick() -> void:
 			_say({"table":"count","hand":"shadow","open":"latch"}[finished])
 
 
-func _fight() -> void:
+func _fight(guarded:=false) -> void:
 	_clear()
 	world.hide()
 	hud.hide()
 	lens.enabled = false
 	sound.stop()
 	arena = Duel.instantiate()
+	arena.get_node("Court").stage = preload("res://art/story_court.gd").new("village",world)
 	arena.encounter = Lesson.new({"lesson":true,"region":0,"style":0,"tier":0,
 		"stage":0,"opening":0,"slot":-1,"hp":40,"damage":12,"life":100,"items":[],
-		"sigil":-1,"elite":false})
+		"sigil":-1,"elite":false},guarded)
 	arena.get_node("Interface/HUD").persist = persist
 	arena.settled.connect(_settled,CONNECT_ONE_SHOT)
 	arena.finished.connect(_return_from_fight,CONNECT_ONE_SHOT | CONNECT_DEFERRED)
@@ -526,6 +527,7 @@ func _input(event: InputEvent) -> void:
 		_pause()
 		return
 	if talk:
+		if hud.review_line(event,click): return
 		if back or (click and event.position.x > 235 and event.position.y > 155):
 			_next(true)
 		elif accept or click:

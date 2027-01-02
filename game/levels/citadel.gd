@@ -336,7 +336,7 @@ func rows() -> Array:
 				out.append(tr("R"+str(pair[0]))+"   +   "+tr("R"+str(pair[1])))
 			return out+["HEAL"]
 		"fight": return ["FD_FIGHT","BACK"]
-		"retry": return ["LL_RETRY","KC_RETURN" if step==S.REPLAY else "HOME"]
+		"retry": return ["LL_RETRY","LL_GUARD","KC_RETURN" if step==S.REPLAY else "HOME"]
 		"pause":
 			var out:=["RESUME","BUILD"]
 			if s.ending>=0: out.append("KC_SKIP")
@@ -441,18 +441,20 @@ func _choose() -> void:
 				_commit()
 				_place(true)
 				_say(action)
-		"LL_RETRY": _battle()
+		"LL_RETRY","LL_GUARD": _battle(key=="LL_GUARD")
 		"FD_FIGHT","KC_REPLAY":
 			if city.engage():
 				_commit()
 				_battle()
 
 
-func _battle() -> void:
+func _battle(guarded:=false) -> void:
 	var path: String="sparring"
 	if step==S.SMITH: path="foundry_duel"
 	elif step in [S.CROWN,S.REPLAY]: path="crown_duel"
-	_start_duel(load("res://levels/"+path+".tscn"),city.encounter())
+	var room:=city.encounter()
+	if room.stage<3: room.scenery=["kitchen","lower","upper"][room.stage]
+	_start_duel(load("res://levels/"+path+".tscn"),room,guarded)
 
 
 func _settled(won: bool) -> void:

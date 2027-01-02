@@ -32,6 +32,34 @@ var _pointer: StringName
 var _config := ConfigFile.new()
 var persist := true
 var nav := preload("res://ui/navigation.gd").new()
+## Player, first enemy and relay partner. A handoff never swaps the bars.
+var loss := [0,0,0]
+var linger := [0,0,0]
+
+
+func reset_bars() -> void:
+	loss.fill(0)
+	linger.fill(0)
+
+
+func damage(actor: Node2D, prior: int) -> void:
+	var slot:=0 if actor==arena.hero else 1
+	if slot and arena.relay and actor==arena.relay.units[1]: slot=2
+	loss[slot]=maxi(loss[slot],prior)
+	linger[slot]=13
+
+
+func advance_bars() -> void:
+	for i in 3:
+		if linger[i]>0: linger[i]-=1
+		else: loss[i]=maxi(0,loss[i]-maxi(1,ceili(loss[i]*0.06)))
+
+
+func _trail(slot: int, x: int, pixels: int, hp: int, full: int, right:=false) -> void:
+	if loss[slot]<=hp: return
+	var size:=ceili(float(pixels)*mini(loss[slot],full)/full)
+	var start:=x+pixels-size if right else x
+	draw_rect(Rect2(start,19,size,5),IVORY if linger[slot]>9 else GOLD)
 
 
 func setup(parent: Node2D) -> void:
@@ -278,6 +306,7 @@ func _life(right: bool, health: int, full: int) -> void:
 	_label(name_text, edge - font.width(name_text) if right else edge, 6)
 	_label(hp, x if right else x + 120 - font.width(hp), 6, tint)
 	draw_rect(Rect2(x, 19, 120, 5), Color("3d253c"))
+	_trail(1 if right else 0,x,120,health,full,right)
 	var w := ceili(120.0 * health / full)
 	var start := edge - w if right else edge
 	draw_rect(Rect2(start, 19, w, 5), Color("b32a41") if right else Color("158d88"))
@@ -307,6 +336,7 @@ func _pair_life() -> void:
 		var hp := str(actor.health)
 		_label(hp,x+59-font.width(hp),6,IVORY if actor.health else ink)
 		draw_rect(Rect2(x,19,59,5),Color("452839"))
+		_trail(i+1,x,59,actor.health,actor.rules.foe_hp)
 		var fill := ceili(59.0*actor.health/actor.rules.foe_hp)
 		draw_rect(Rect2(x,19,fill,5),RED if active else Color("aa5260"))
 		draw_rect(Rect2(x,19,fill,1),ink)
@@ -477,7 +507,38 @@ func _telegraph() -> void:
 	draw_rect(Rect2(area.position.x, 145, area.size.x, 1), INK)
 	for x in range(int(area.position.x), int(area.end.x), 4):
 		draw_rect(Rect2(x, 145, 2, 1), ink)
+	# Timing ticks meet at the locked impact point as the gold window opens.
+	var middle:=clampi(roundi(area.get_center().x),14,306)
+	var span:=clampi(roundi(area.size.x*0.45),8,42)
+	var warning:=maxi(1,w.technique.tell_ticks-w.rules.perfect_ticks)
+	var gap:=roundi(span*clampf(1.0-float(w.frame)/warning,0,1))
+	for side in [-1,1]:
+		var px:=clampi(middle+side*gap,4,315)
+		draw_rect(Rect2(px-2,143,5,4),INK)
+		draw_rect(Rect2(px-1,144,3,2),ink)
+	if w.gold(): Rune.star(self,Vector2(middle,145),4,GOLD)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _footwork(f: Knight) -> void:
+	if f.health<=0 or arena.foe.health<=0 or not f.cooldown: return
+	var x:=clampi(roundi(arena.hero.position.x-arena.get_node("Camera").offset.x),14,306)
+	var ready:=clampi(10-floori(10.0*f.cooldown/f.rules.recharge),0,10)
+	draw_rect(Rect2(x-12,150,25,5),INK)
+	for side in [-1,1]:
+		draw_rect(Rect2(x+(1 if side>0 else -10),152,10,1),Color("534562"))
+		draw_rect(Rect2(x+(1 if side>0 else -ready),151,ready,2),MINT)
+	if f.dash_queue: Rune.star(self,Vector2(x,152),2,IVORY)
+
+
+func _lamps() -> void:
+	for i in 2:
+		var x:=144+32*i
+		var lit: bool=i<arena.lamps
+		draw_rect(Rect2(x-5,24,11,9),INK)
+		draw_rect(Rect2(x-3,25,7,6),GOLD if lit else Color("504357"))
+		draw_rect(Rect2(x-1,26,3,4),IVORY if lit else INK)
+		draw_rect(Rect2(x,31,1,2),GOLD if lit else INK)
 
 
 func _draw() -> void:
@@ -505,6 +566,8 @@ func _draw() -> void:
 		_center(tr("SCORE") % mini(999, arena.wins), 160, 10, GOLD)
 	_bar()
 	if not arena.debug:
+		_footwork(f)
+		if arena.encounter and arena.encounter.guarded: _lamps()
 		_imprint(f)
 		if arena.field:
 			_tide_hud()

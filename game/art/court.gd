@@ -14,6 +14,8 @@ const TIDE_THEMES := [
 ]
 const FLOOR := 139
 const LIGHT_RADIUS := 24
+const StoryCourt=preload("res://art/story_court.gd")
+var stage: StoryCourt
 
 var hero: CharacterBody2D
 var foe: Node2D
@@ -32,7 +34,7 @@ func _ready() -> void:
 			var d := Vector2(x - LIGHT_RADIUS, y - LIGHT_RADIUS).length() / LIGHT_RADIUS
 			light.set_pixel(x, y, Color(1, 1, 1, pow(maxf(0, 1 - d), 1.8)))
 	_light = ImageTexture.create_from_image(light)
-	_show_plate()
+	if not stage: _show_plate()
 
 
 func set_theme_index(index: int) -> void:
@@ -48,7 +50,7 @@ func set_tide_region(index: int) -> void:
 
 
 func _show_plate() -> void:
-	if not is_node_ready():
+	if stage or not is_node_ready():
 		return
 	if not _plates.has(_theme):
 		var art: Script = THEMES[_theme] if _theme < THEMES.size() else TIDE_THEMES[_theme - THEMES.size()]
@@ -64,18 +66,21 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_texture(_plates[_theme], Vector2.ZERO)
-	match _theme:
-		0:
-			_fireflies()
-		1:
-			_molten_steel()
-		2:
-			_shards()
-		3:
-			_ashes()
-		_:
-			TIDE_THEMES[_theme - THEMES.size()].animate(self, _light, _time)
+	if stage:
+		stage.paint(self,get_parent().spar_ticks,_light)
+	else:
+		draw_texture(_plates[_theme], Vector2.ZERO)
+		match _theme:
+			0:
+				_fireflies()
+			1:
+				_molten_steel()
+			2:
+				_shards()
+			3:
+				_ashes()
+			_:
+				TIDE_THEMES[_theme - THEMES.size()].animate(self, _light, _time)
 	for actor in [hero, foe, partner]:
 		if is_instance_valid(actor) and actor.visible:
 			var w := clampi(roundi(13 - (FLOOR - actor.position.y) * 0.18), 4, 13)

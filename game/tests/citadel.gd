@@ -64,7 +64,7 @@ func photo(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.resize(1280,720,Image.INTERPOLATE_NEAREST)
-	test(img.save_png("user://m17-"+label+".png")==OK,"save "+label)
+	test(img.save_png("user://m18-"+label+".png")==OK,"save "+label)
 
 
 func key(code: Key,down: bool) -> void:
@@ -281,6 +281,7 @@ func _win() -> void:
 		var pos: float=a.hero.position.x
 		var dx: float=w.position.x-pos
 		if w.health and f.health:
+			if capture and frame==35 and fights<4: await photo(["","table","lower","upper"][fights])
 			if w is King: stages|=1<<(w.phase-1)
 			if w is King and w.phase==3:
 				var dest: float=King.POSTS[w.next_post()]
@@ -458,6 +459,9 @@ func _gates() -> void:
 	if failed: return
 	await _use(739)
 	await photo("orsen")
+	tap(KEY_ENTER)
+	tap(KEY_UP)
+	test(game.talk=="ORSEN" and game.page==0,"review before the push")
 	await _skip()
 	await _movie()
 	await _skip()
@@ -520,6 +524,26 @@ func _morning(id: int) -> void:
 	await _pick("KC_RETURN")
 
 
+func _guard_rematch() -> void:
+	# Lose with ordinary inputs, then ask for help without replacing any ending.
+	var before: Dictionary=game.s.duplicate(true)
+	test(not game.activity.lamps,"normal rematch")
+	key(KEY_D,true)
+	await tick(12)
+	key(KEY_D,false)
+	for i in 3600:
+		if not game.activity: break
+		if game.activity.paused: game.activity.set_paused(false)
+		await tick()
+	test(not game.activity and game.panel=="retry","lost crown practice")
+	if game.activity: return
+	test(game.s==before and game.s.seen==7,"saved endings survive a loss")
+	await _pick("LL_GUARD")
+	test(game.activity and game.activity.lamps==2,"two lamps on crown")
+	test(game.s==before,"retry leaves chapter inventory intact")
+	_verify()
+
+
 func _last() -> void:
 	var snapshot: Dictionary=game.s.duplicate(true)
 	test(not game.city.begin_ending(2,game.gear()),"no shift before all routes")
@@ -544,6 +568,9 @@ func _last() -> void:
 	test(game.s.seen==7,"skip and record")
 	await _pick("KC_REPLAY")
 	early=false
+	if "--lamps" in OS.get_cmdline_user_args():
+		await _guard_rematch()
+		if failed: return
 	await _win()
 	test(game.s.seen==7 and game.step==P.CHOOSE,"practice boss")
 	for k in ["hp","slot","picks","entry","messages","tried"]:

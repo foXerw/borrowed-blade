@@ -85,8 +85,9 @@ func _cast(f: Fighter) -> void:
 func _draw() -> void:
 	if not game.is_node_ready(): return
 	var t: int=game.spar_ticks
-	Works.room(self,0,t,game.encounter.spec.stage>=2)
-	if w.is_boss(): _threshold(t)
-	else: Works.deck(self,0,139,320)
+	if not game.encounter.spec.has("scenery"):
+		Works.room(self,0,t,game.encounter.spec.stage>=2)
+		if w.is_boss(): _threshold(t)
+		else: Works.deck(self,0,139,320)
 	_mark()
 	_cast(game.fighter)
