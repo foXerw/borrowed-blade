@@ -282,6 +282,9 @@ static func install(persist := true) -> void:
 		var city:=preload("res://ui/citadel_text.gd").LINES
 		for key in city:
 			locale.add_message(key,city[key][i])
+		var trials:=preload("res://ui/trial_text.gd").LINES
+		for key in trials:
+			locale.add_message(key,trials[key][i])
 		TranslationServer.add_translation(locale)
 	TranslationServer.set_locale(preferences().lang if persist else "zh_CN")
 

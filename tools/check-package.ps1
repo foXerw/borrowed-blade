@@ -31,7 +31,7 @@ foreach ($name in $expected) {
 Write-Host "Three files verified. Logs under $stage"
 $cases = @('citadel','english','foundry','river','sails','belltower','lastlight','lamps',
     'mornings','city_kitchen','foundry_lesson','reed_cart','cindertide_story','tide_foes',
-    'package','sea_run','title')
+    'package','sea_run','trials','title')
 $results = $cases | ForEach-Object -ThrottleLimit $Jobs -Parallel {
     $ErrorActionPreference = 'Stop'
     $name = $_

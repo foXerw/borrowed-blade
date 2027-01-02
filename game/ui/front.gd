@@ -5,7 +5,7 @@ const Navigation = preload("res://ui/navigation.gd")
 const Rune = preload("res://art/resonance.gd")
 const Duel = preload("res://levels/sparring.tscn")
 const WOOD := "res://levels/cinderwood.tscn"
-const ITEMS := ["STORY", "TIDE", "EXPLORE", "PRACTICE", "RECORDS", "CONTROLS", "EXIT"]
+const ITEMS := ["STORY", "TIDE", "EXPLORE", "PRACTICE", "TRIALS", "RECORDS", "CONTROLS", "EXIT"]
 const Bindings = preload("res://run/bindings.gd")
 const ARENAS := ["ARENA_0", "ARENA_1", "ARENA_2", "ARENA_3", "RELAY", "STAGE", "BACK"]
 const NIGHT := Color("080d20ef")
@@ -43,7 +43,11 @@ func _rows() -> Array:
 
 
 func _row_y(index: int) -> int:
-	return 60 + 14 * index
+	return 55 + _height() * index
+
+
+func _height() -> int:
+	return 14 if picking else 13
 
 
 func _select(index: int) -> void:
@@ -82,6 +86,9 @@ func _activate() -> void:
 			$Court.set_theme_index(0)
 			selected = 0
 			$Sound.play("release")
+		"TRIALS":
+			leaving = true
+			get_tree().change_scene_to_file("res://levels/trials.tscn")
 		"BACK": _back()
 		"EXIT": get_tree().quit()
 		"CONTROLS":
@@ -112,7 +119,7 @@ func _input(event: InputEvent) -> void:
 		if click and LANG_BUTTON.has_point(event.position):
 			Words.toggle_locale(persist)
 		for i in _rows().size():
-			if Rect2(CX-67, _row_y(i), 134, 14).has_point(event.position):
+			if Rect2(CX-67, _row_y(i), 134, _height()).has_point(event.position):
 				_select(i)
 				if click:
 					_activate()
@@ -138,7 +145,7 @@ func _center(s: String, x: int, y: int, ink: Color) -> void:
 func _logo() -> void:
 	var title := tr("TITLE")
 	var x := CX - font.width(title)
-	var y := 19
+	var y := 14
 	for d in [Vector2(-2,0),Vector2(-1,3),Vector2(1,4),Vector2(0,-1),Vector2(2,0),Vector2(0,2),Vector2.ZERO]:
 		draw_set_transform(Vector2(x,y)+d,0,Vector2(2,2))
 		font.write(self,title,0,0,Color("88312c") if d == Vector2(0,2) else NIGHT)
@@ -152,11 +159,11 @@ func _logo() -> void:
 				left += tex.get_width()+1
 	draw_set_transform(Vector2.ZERO)
 	for sign_x in [-1,1]:
-		draw_rect(Rect2(CX+sign_x*62-12,52,24,1),GOLD)
-		Rune.star(self,Vector2(CX + sign_x*50,52),2,GOLD)
-	draw_rect(Rect2(CX-46,45,92,15),Color("080d20bf"))
-	_center(tr("SUBTITLE"),CX,47,IVORY)
-	Rune.star(self,Vector2(CX+59,19),2+roundi(sin(elapsed*2)*2),IVORY)
+		draw_rect(Rect2(CX+sign_x*62-12,47,24,1),GOLD)
+		Rune.star(self,Vector2(CX + sign_x*50,47),2,GOLD)
+	draw_rect(Rect2(CX-46,40,92,15),Color("080d20bf"))
+	_center(tr("SUBTITLE"),CX,42,IVORY)
+	Rune.star(self,Vector2(CX+59,14),2+roundi(sin(elapsed*2)*2),IVORY)
 
 
 func _draw() -> void:
@@ -167,13 +174,13 @@ func _draw() -> void:
 		var active := selected == i
 		var c := GOLD if active else Color("475876")
 		var back := Color("352134f5") if active else NIGHT
-		var height := 14
+		var height := _height()
 		draw_rect(Rect2(CX-64, y+1, 128, height),back)
 		for s in [-1,1]:
 			for j in int(height/2.0):
 				draw_rect(Rect2(CX+s*(64+j), y+1+j, 1, height-2*j),back)
 			draw_rect(Rect2(CX-64,y+1 if s == -1 else y+height,128,1),c.darkened(0.3))
-			if items[i] in ["STORY","RELAY"]:
+			if items[i] in ["STORY","RELAY","TRIALS"]:
 				draw_rect(Rect2(CX+s*62-1,y+3,2,height-4),ICE)
 			if active:
 				Rune.star(self,Vector2(CX+s*(56+roundi(2*sin(5*elapsed))),y+9),3,GOLD)

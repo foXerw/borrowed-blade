@@ -4,6 +4,7 @@ const Type = preload("res://ui/pixel_type.gd")
 const Knight = preload("res://combat/swordsman.gd")
 const Warden = preload("res://actors/warden/warden.gd")
 const Rune = preload("res://art/resonance.gd")
+signal leave_trial
 const ROWS := ["RESUME", "SHAKE", "SOUND", "ASSIST", "DRILL", "LANG", "DEBUG", "RETRY", "HOME"]
 const ADVENTURE := ["RESUME", "SHAKE", "SOUND", "ASSIST", "BUILD", "LANG", "DEBUG", "HOME"]
 var rows := ROWS
@@ -68,7 +69,9 @@ func setup(parent: Node2D) -> void:
 		Bindings.install("user://bindings" if persist else "")
 	if parent.in_adventure():
 		rows = ADVENTURE
-		if parent.encounter.spec.get("lesson",false):
+		if parent.encounter.spec.has("trial"):
+			rows = ["RESUME","SHAKE","SOUND","ASSIST","LANG","DEBUG","ET_LEAVE"]
+		elif parent.encounter.spec.get("lesson",false):
 			rows = ["RESUME","SHAKE","SOUND","ASSIST","LANG","DEBUG","HOME"]
 	Words.install(persist)
 	if persist and FileAccess.file_exists(SETTINGS) and _config.load(SETTINGS) == OK:
@@ -95,6 +98,9 @@ func _option(key: String, direction := 1) -> void:
 		"BUILD":
 			listing = true
 			sets = false
+		"ET_LEAVE":
+			_release()
+			leave_trial.emit()
 		"HOME":
 			_release()
 			get_tree().change_scene_to_file("res://levels/front.tscn")
@@ -557,9 +563,16 @@ func _draw() -> void:
 	draw_rect(Rect2(135, 7, 50, 18), INK)
 	if arena.in_adventure():
 		var title := tr("LL_GATE") if arena.encounter.spec.get("lesson",false) else tr("RUN_FOES") % (arena.encounter.spec.stage + 1)
-		if arena.encounter.spec.has("count"):
+		var trial: bool = arena.encounter.spec.has("trial")
+		if trial:
+			var n: int = arena.encounter.spec.trial
+			title = "%d / 5" % n if n else tr("ET_SOLO")
+			var elapsed: int = arena.encounter.spec.elapsed + arena.spar_ticks
+			draw_rect(Rect2(135,3,50,25),INK)
+			_center("%.2fS" % (elapsed/60.0),160,15,MINT)
+		elif arena.encounter.spec.has("count"):
 			title = "%d / %d" % [arena.encounter.spec.stage + 1,arena.encounter.spec.count]
-		_center(title, 160, 10, GOLD)
+		_center(title, 160, 4 if trial else 10, GOLD)
 		if not arena.paused:
 			heal_left = maxi(0,heal_left-1)
 	else:

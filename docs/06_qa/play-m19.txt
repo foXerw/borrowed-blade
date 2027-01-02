@@ -1,0 +1,246 @@
+勇者，借一招！  /  BORROWED BLADE
+M19  •  回声试炼  /  ECHO TRIALS  •  0.19.0-playtest  •  Windows x64
+
+解压后双击 BorrowedBlade-M19.exe。请保留 Godot-Notices.txt。
+离线试玩版，未签名。无需安装或 Steam 登录。只含原创非音乐音效。
+
+M19  回声试炼
+标题选「回声试炼」。新玩家可以拿守卫热身。主线打赢一位章末对手，就能在这里单独再战。
+在王闸取胜后，最右边的五盏灯开启五战连打。已有 M18 故事进度直接生效。
+左右选对手。上下切到难度或战技，再左右调整。按 Enter 或手柄 A 开战。
+鼠标点头像，再点开战。点难度或战技左半边减一，右半边加一。暂停菜单可退回试炼。
+每次开局满血、空槽、无护符和护灯。连战每胜一场回血 25，最多 100，保留手里的招。
+两场之间按确认继续，返回会放弃本轮。失败后从赫铎重打，连战途中不存进度。
+计时从出招或移动开始，包含金光缓速，暂停和场间不计。时间以秒显示，受伤按命中次数算。
+同一对手、难度、战技分别保存最快时间和最少受伤，两项可以来自不同场次。
+金星代表已胜，青星代表无伤。五战全胜才记连战成绩，与单战分开记。
+成绩使用 echo_trials.a.sav 和 echo_trials.b.sav，不改写故事或冒险。重开故事会重新锁定对手，
+再次打赢后旧成绩可见。若成绩无法读取或保存，请先备份两份文件。
+
+M18  留一盏灯
+在同一段对白里按方向键上、手柄方向键上或点左下角可看上一句。换语言不会翻页。
+出刀声响时就能按下一刀。脚下的青条显示闪避冷却，地上两点向中间合拢时准备闪避。
+剧情战败后可选「护灯重试」。本次战斗多两盏灯，每盏挡一次伤害，借招金光多 2 帧，
+最多到无敌帧上限。护灯先于护符消耗。退出或下一场恢复原来的规则，普通重试不变。
+用 M17 进度直接继续故事。三个清晨的记录保留。
+
+故事  天亮就还
+从标题第一项开始。按 Enter 或手柄 A 翻页，Esc 或 B 跳过当前对话。F2 随时切换中英文。
+拿灯出门，跳过木箱。敲草靶让孩子们跟着学。去找守桥人，跳过试桥上的两处断口。
+村钟落下后，帮雀子挪桌子，回到师父身边接住她的手。沿黑线点灯，拾借据，找雀子拿剑。
+按提示靠近目标后确认。手柄 A 优先交互，离开互动范围后跳跃。鼠标按住左键朝光标走，
+右键跳跃，靠近目标点击人物或屏幕下方操作栏。村街按 Esc 或 Start 暂停，可回标题。
+封桥岗能靠 J 连斩通关。也可走近敌人，等菱形变金按 K，再按 L 反击。战败可以重来。
+拾门牌、拉开闩、留信后向右走，选一种战技出村。选择「继续故事」进入第一章。
+M12 出村存档可直接继续。「从头开始」确认后会替换整个故事进度。独立冒险不受影响。
+
+第一章  没人下班的钟楼
+上山前可左右调整战技和难度。打完一场守卫战再领护符，胜利退出不会重打。暂停可看路线和护符。
+月林钟庭沿饭盒栈道向上跳两次，在树冠挑战霜卫。放下吊篮后走林道。拾星走高处，留星走低处。
+三段林道都能走低路，每段回血 8，每颗星额外回 6。按顺序完成守灯约定且空槽，可补一招。
+熔炉转手轮或跳上踏板。倒悬圣堂确认引光，离开紫色标线。廊桥别丢下传灯人，折回去挂闩。
+回铃井可在廊桥前、登船前或登船后补做。走拾、留、拾，装好铃舌拉绳，等白结回来再接住。
+击败赫铎后，拾绳头、拉响晨钟、取海图、登船。选择进入第二章。未完成的战斗从本场入口续玩。
+
+第二章  烧掉船帆的人
+M13 登船存档可以直接接续。保留战技、难度和持招，海上从满血和空护符栏开始。
+在航图任选靠岸顺序。灯台要站稳，风眼要跟上，光台要等亮。每岸先打一场，再动手帮忙。
+潮港沿三层架跳上绞盘放艇。风峡留在风眼内翻白帆，跳起来蓄力更快。天堤跳上两处水尺，
+光亮时依次确认。第二战可选单人或双敌。胜利后翻簿、取图或拓水线，再到最右边回船。
+三件证物到齐，在灯前叠图。船墓先试拉两条缆，再固定船墙、松一格水轮。拉错可重来。
+拖船斜台可先跳过，章末还能回访。先左后右，两线绷紧松左锚。接着拉紧左锚再松右锚。
+在沉星殿击败莎汀。走到轮闩旁，按住确认直到三盏灯都灭再松手，也可点按一次，等灯灭后再按。
+沿水阶向右看门牌。选择进入第三章。证物页可回钟楼修回铃。标题中的烬潮远征是独立短局。
+
+第三章  河底有我家
+已有 M14 水阶存档，选择继续故事，再选进入第三章。满血出发，保留难度、战技、单件护符和持招。
+往左走，在桩眼前起跳越过三股浅水。撑篙人蓄力时可跳到背后，也能精准闪避借挑浪。
+看锅底后解筏。先往右绕到车后，再按住向左推。到第一挡确认搭手，第三坡交给工人，
+向左跳到上层确认挂闩。车只会退回最近的木挡。工人会把车送到顶，不用抢时间。
+湿绳棚可以稍后再来。依次用空手套浸水、垫一掌、试干绳、浸湿、接稳再松手。
+旧船舱的织网兵会平拉，跳起或借回剪。按手印抬三块板。木鸭在高处，走低路由雀子捡起。
+在帐篷左侧去井边巷，清掉守卫，挂灯后向右走回坡上交门牌。另两巷同理。第二巷要跳上船架。
+在桑枝身边放两只饭碗，再去剪水台。白绳合剪时握柄一侧安全，抛梭可以借回剪。
+半血后踩篮子下的踏板，踩错等篮子回来。翻席会先空剪一次。站在横轴一端，等她走来再躲开。
+两端亮扣可各用 J 拆，或在中间用回剪一起拆。把苇九体力打空后两端都会松，仍须亲手拆扣。
+剪开铸坊封布后进入第四章。章末可补湿绳棚，也可坐苇筏回到第二章，从证物页回访第一章。
+
+第四章  少了最后一下
+从 M15 的铸坊封布选继续故事、进入第四章。左右可改战技和难度。体力回满，保留持招。
+护符在本章重新选择。四场普通战后、检修梯前和接信前的灯台各选一次，也可选补给回血。
+在两台教具边分别确认，看第三片铜叶。复写铜偶会朝同一方向出两次招，绕到背后。
+打完往左回到故障教具，拔样钉，再从右侧离开。跳上量尺对齐钉影，读两份工单。
+执锤卫举锤后离开方框，或等金光闪避借落锤。看过铁箍再去井口，放剑，沿梯下井。
+打完井底两战，左右链条可任选顺序。用手轮或消耗一次落锤松销，每边先托再挂。
+两盏灯都亮了，回中间乘笼。跳上横杆压爪，走下去看它回弹。接信，在长椅读完或收起。
+从左侧向右推垫木到底。打散桑枝铜影外壳后，站到一侧垫木上，引掌锁定，再往旁边让。
+回到发亮的扣子旁按 J。两边都拆完后，走到门槛按 Enter 或手柄 A 接手。可以退开再来。
+收好试钉，乘货笼上城。勺响后进入终章。暂停或章末可回白苇渡口补支线。
+
+终章  勇者，借一招！
+已有 M16 的货笼存档，选择继续故事、进入终章。左右切换战技、难度。满血，保留持招。
+在厨房、试闸廊和王闸前各选一次成对的护符，也可选补给。暂停看护符，F2 切换中英文。
+先敲左桌软木。读前两桌借据，打赢执锤卫后读第三桌。拔掉三束新灯线，在六指印上刻字。
+试闸廊左、中、右依次为守闸、开旧河、两岸轮班。试过前两条即可从最右边取分洪图。
+最左边的渡口可去回铃井、拖船斜台、湿绳棚。补齐后，轮班的模型才会运转。
+台阶上先打霜卫，看四方回信，再打潮鸦与锚獒。被推下后找梯子，回去不用再战。
+奥岑先召铜手，在光柱、潮刃、挑浪间挥杖。第二段连续复写同一招两次，绕后等铜钉亮起。
+第三段先引落锤或光柱落在中央钉座，再引两侧。走出亮框，回头用 J 或反击拆钉。
+连着两轮没拆开就等配重帮忙。三座全拆完，听十二把勺子落地，回到三把手柄前。
+选择前水势暂停。走近确认查看代价，选「看水路」预演，「确认这条水路」才会生效。
+两条基本水路始终可选。两岸轮班需要双向回铃、双绞盘与活扣，去左侧回想补齐即可。
+守闸要试推两次门，开河要到三处看水线，轮班按回铃、接重、松扣依次操作，等她站稳再敲。
+片尾三处都能停下来看。暂停可选跳过尾声并记录。通关后可回到选择前、回看尾声或重打王闸。
+
+双敌接力
+在「演武场」选「双敌接力」，Tab 或手柄 LB 切换海岸，R 或手柄 Y 重置。
+烬潮新局每座岛的第二战选择「险路 双敌」即可遇到。M9 未完的航程仍按旧规则继续。
+潮港是潮鸦和锚獒，风峡是潮鸦和霜卫，天堤是锚獒和守卫。右上方金名标出当前出手者。
+两个对手都能受伤。试着让他们站在同一侧，借潮刃一次贯穿两人。
+同一招每人最多命中一次。蓄力和护符的命中效果只在首次命中时触发。两人都倒下才获胜。
+
+烬潮短局建议
+在标题选「烬潮远征」→「新冒险」→「标准」→「潮港」→「稳路」。
+移动开战。进入敌方标线，菱形变金时按 K，借招成功后按 L 反击。
+最多持有一招，满槽不会覆盖，可以带到下一场。普通三连斩也能造成伤害。
+
+默认操作                    键鼠                       手柄
+左右移动                     A / D 或方向键             左摇杆或十字键
+跳跃                         空格                       A
+连斩 / 闪避 / 反击           J / K 或 Shift / L         X / B / RB
+鼠标战斗                     左键斩击、右键闪避、中键反击
+暂停 / 确认 / 返回           Esc / Enter / Esc          Start / A / B
+切换语言                     F2                         Back 或 View
+战斗快捷键                   F1 金光缓速，F3 调试，F4 震动，M 音量
+在设置中改键。冒险暂停后选择「护符」，再按确认查看套装连携。
+
+航路与区域
+三个区域各两场，区域顺序自选，打完两个区域后自动前往剩下的一处。
+普通规则下各区首战至少出现一件当地流派的护符，已收齐该系时除外。
+潮港站在亮灯台上，风峡追着风眼并起跳，天堤在光台亮起时站上去。
+蓄满后下次命中伤害 +5，若为反击则 +9。终战两种场地交替，满蓄力不会过期。
+险路通常多一个候选护符和一次换符。每局初始有两次换符，每次奖励最多换一组。
+每两战可靠岸，选回血、加重来、增加换符次数或补招。根据现状显示可用选项。
+终战最少 60 血，血月上限 50。首领允许从门口无限重试，归来潮令要求零重试。
+
+对手
+潮鸦锁定低空潮刃，可以起跳，或者向来刃方向走出落点。借来的弯月会飞过战场。
+锚獒腾跃锁定地面，离开落点或起跳即可避开。借来的崩潮会在敌人脚下扩散。
+焚帆王半血换岸，注意回潮从上一处潮印反扫。可离印、留印借招或打断连段。
+
+构筑与复玩
+回声两件，持招时精准闪避可让下次命中的反击返招。四件，入场空槽得震波，首次反击命中可返招。
+连锋两件，第三刀命中重置闪避并短暂护身。四件，第三刀命中时空槽得突斩。
+余火两件，受伤未倒地时空槽得震波。四件，受伤后命中反击可挡下次伤害。
+追锋在闪避第 5 至 12 帧按斩击可回身出第二刀，起刀失去无敌。静钟可无方向原地格挡，按早会受伤。
+战技页打开「十二潮令」，每个目标有三种战技印记。专精集齐同系四件，三火集齐三系各两件。
+难度 0 和 1 初始可用，通关已解锁的最高档开下一档，最高 4。今日挑战按 UTC 日期生成。
+晨钟冒险、林道与守钟者仍在。两篇的进度、难度、记录和印记分开保存，共用控制设置。
+房间入口自动保存，重进从当前房间开头继续。双代回退可能损失上一次选择，请避免多开。
+Windows 目录为 %APPDATA%\Godot\app_userdata\Borrowed Blade。
+
+ENGLISH
+M19   Echo Trials
+Choose Echo Trials on the title screen. The Warden is always available. Beat each story boss to
+unlock a duel. Winning at the Royal Gate unlocks the five-boss Gauntlet. M18 progress counts.
+Left and Right pick a card. Up and Down select tier or technique, then Left and Right adjust.
+Press Enter or A to fight. You can also click a portrait and Fight. Click either half of a setting to
+adjust it. Leave Trial in the pause menu returns to the roster.
+Start with 100 HP, an empty slot, no charms and no lamps. Between Gauntlet fights heal 25 HP up to
+100 and keep your move. Confirm to continue. Leaving or losing resets the run to Hedor.
+The clock starts on movement or attack and counts gold slowdown. Pauses and intermissions are free.
+Fastest time in seconds and fewest hits are independent bests per opponent, tier and technique.
+Gold stars mark wins. Mint stars mark no-hit runs. Only a full Gauntlet counts for its own record.
+Scores live in echo_trials.a.sav and echo_trials.b.sav. Story and expedition saves are untouched.
+Restarting Story locks the bosses again. Beating them reveals the previous scores.
+
+M18   Keep a Light
+Press Up or D-pad Up, or click PREV to reread the previous line in this conversation.
+Tap the next slash on the swing sound. The mint bar at your feet tracks dodge recovery.
+The floor markers meet as the gold window opens. After losing a story fight, Retry with Lamps
+blocks two hits and adds two gold frames up to your invulnerability limit. Lamps protect before charms.
+This only lasts for that attempt. M17 progress and all three ending records carry over.
+
+Extract and run BorrowedBlade-M19.exe. F2 changes language. Keep Godot-Notices.txt alongside it.
+Choose Story / Back by Dawn on the title screen. Enter or A advances dialogue or interacts nearby.
+Esc or B skips the current exchange. Start pauses. With a mouse, hold left to walk toward the pointer,
+right to jump and click the nearby character or the lower bar to interact. F2 changes language.
+Take the lamp, hop the crate and speak to the ferryman. Cross both gaps. After the bell falls,
+move the table, catch Sang's hand, light the lamp, follow the thread and collect the note.
+Take the sword from Pip. At the gate try a three-hit combo, or dodge on gold and cast.
+Take the nameplate, open the gate, leave a message and select a technique to finish the prologue.
+Use Continue Story to climb the tower. An M12 departure save works. Start Over replaces all story progress.
+Choose a technique and tier. Jump up two branches to face Frost, lower the basket and take the bell road.
+Each trail heals 8 HP plus 6 per star. The low route always works. Match a pattern to fill an empty slot.
+Ride the lift or jump high. Bait the purple beam and move clear. Return to raise the bridge gates for the group.
+At the well take, leave, take. Fit the clapper, pull and catch the returning white knot. Revisit even after boarding.
+Defeat Hedor, collect the cords, ring the bell and take the chart. Board the pilot boat to finish Chapter 1.
+Pause to inspect the tower map or charms. Resume retries an unfinished fight. Victories save before rewards.
+
+Chapter 2   The Woman Who Burned the Sails
+Continue from the M13 boat. Technique, tier and held move carry over. Health refills and charm slots start empty.
+Pick the three shores in any order. Stand still on the dock, follow the wind or wait on the flashing plate.
+After the first fight climb the scaffold, turn the sail in the wind or jump to both gauges and act on light.
+Pick a solo or relay fight. Collect the local clue before boarding. Project all three at the lamp.
+Test both lines in the fleet. Secure the wall, then ease the wheel. The optional slip is open after the chapter too.
+Tighten left, then right. Release left, tighten left again and release right to earn the winch.
+After Sattin, hold confirm until all lights go out and release. Or tap once, wait for dark and tap again.
+Walk down to the marker to finish. Visit Evidence to repair the answering bell. Expeditions use separate saves.
+
+Chapter 3   Home on the Riverbed
+Continue from the M14 stairs. Start at full health with your tier, technique, individual charms and stored move.
+Go left. Jump the streams at the posts. Get behind the fork or dodge on gold for Wave Lift.
+Inspect the stove. Untie the raft. Walk right around the cart and push left. Accept help at the first block.
+When the crew takes over, jump to the upper walk and lift the latch. The cart rolls back only to a block.
+At the optional shed soak a glove, fit the spacer, test dry, soak and let go only after the next worker takes hold.
+Jump the low pull or borrow Back Cut. Lift three planks at the prints. Pip takes the duck if you stay low.
+Leave camp to the left. Clear the well before lighting the first lamp. Return right with each plate.
+Jump onto the rack in the second lane. Set two bowls by Sang before meeting Reed Nine.
+Stand near the grip as the shears close. At half health step under the basket. A missed basket comes back.
+After the safe demonstration, bait a cut at each end, then move away. Slash each glowing tie or Back Cut at center.
+Exhaustion loosens both ties. You must still slash them. Enter Chapter 4 after the cloth.
+Visit the shed later or raft back to the pier and revisit the older side routes through Evidence.
+
+Chapter 4   One Blow Short
+Continue Story from the M15 cloth. Adjust style and tier with left or right. Start with full HP and your move.
+Rebuild your charms. Pick one or rest after each regular fight and at the lamps before the ladder and the letter.
+Watch both machines. Count the leaves. The doll repeats its attack in the same direction. Get behind it.
+Go back left to pull the pin, then exit right. Jump onto the ruler to line up the shadows. Read both orders.
+Step outside the hammer square or dodge on gold to borrow it. Check the band, set down the sword and descend.
+Win both fights below. Turn the wheel or spend a hammer to free a pin. Support, then hang each side.
+Ride up from the middle. Jump onto the rail, press the pawl and step off. Read or pocket the letter at the bench.
+Push the block to the right. Break the shell. Stand on a block to bait the palm, then step aside after it locks.
+Return and slash the lit clasp. Repeat on the other side. Walk up and press Enter or A to take Sang's hand.
+Collect the pin and ride up. The spoons lead to the finale. Revisit the river from pause or chapter end.
+
+Finale   Borrowed Blade
+Continue from the M16 lift. Select Enter Finale. Left and right adjust technique and tier. Your move carries over.
+Take a pair of charms or rest at the kitchen, trial gates and royal gate. Inspect charms from pause.
+Tap the cork and read two tables. Defeat the Smith and check the third. Pull all three plugs and carve the seal.
+Test the left and middle models. Collect the map at the far right. Use the ferry at the far left for side routes.
+Beat Frost on the stairs, hear four replies, then defeat the Rook and Hound. Take the ladder after the push.
+Orsen alternates his staff with a pillar, skim and lift. In phase two dodge both copies, then hit the exposed pin.
+In phase three bait a hammer or pillar onto the center socket, then both sides. Move out and slash the lit cap.
+After two misses the counterweight helps. Release all three and listen for the twelve spoons.
+Approach a lever to see its cost. Preview the flow or back away. Commit only after reading the second prompt.
+Stay and Open Old River are always available. Shifts need the bell, winch and knot. Recall missing routes on the left.
+Stay to push the door, flood to follow the water line, or ring, take the weight and loosen the knot for shifts.
+Wait for the worker before ringing again. Pause for Skip and Record. Return to the choice, replay a morning or rematch.
+
+Try Tag Duel in Training. Tab or LB switches islands. R or Y resets the pair.
+In a fresh Cindertide run, pick Elite Pair in the second fight on each island. M9 runs keep their original encounters.
+Gold highlights the attacker. Both enemies can take damage. Line them up and cast Skim through both.
+Each move can hit each foe once. Only the first hit activates charms and field charge. Defeat both to win.
+For a separate run choose Cindertide, New Run, Classic, Tide Port and Safe. This is an unsigned offline playtest.
+Move with A/D or the arrows. Jump with Space. J slashes, K dodges, L casts. Mouse left/right/middle also work.
+Pad defaults are stick or D-pad, A to jump, X to slash, B to dodge, RB to cast, Start to pause.
+Stand inside the mark and dodge on gold. One move carries across rooms. A full slot keeps its move.
+Jump over the Rook blade or leave the Hound mark. After half health the Admiral sends a reverse blade from the previous landing.
+Visit all three islands in your chosen order. Hold a lit dock, follow the wind or step onto a flashing plate.
+One full charge adds 5 damage to your next hit or 9 to a counter. Two effects alternate in the seventh battle.
+Elites normally offer three charms and one reroll token. Reroll at most once per reward. Resupply after each island.
+In pause, pick Charms and press confirm again to inspect set bonuses. Two and four pieces activate each set.
+Echo refunds counters. Edge links finishers to dashes. Ember turns damage taken into counter and shield opportunities.
+Try Gale to slash during a dodge, or Still Bell to parry without moving. Pick Tide Orders on the technique page.
+The original Expedition has separate saves, difficulty and seals. Autosaves resume at room entrances.
+Do not run multiple instances. The boss has free retries. The daily seed uses UTC.
